@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import Field, create_model, model_validator
 
 from intake_orchestrator.agent.contracts import (
     ExtractedField,
@@ -45,6 +45,49 @@ class CertificatePacketSegmentation(StrictContract):
         return self
 
 
+class CertificatePageLabel(StrictContract):
+    label: CertificateSegmentLabel
+    confidence: Annotated[Decimal, Field(ge=0, le=1)]
+
+
+class CertificatePageLabels(StrictContract):
+    """What the model returns: one label per page, in order; the platform numbers the pages."""
+
+    pages: list[CertificatePageLabel]
+
+    def segmentation(self) -> CertificatePacketSegmentation:
+        return CertificatePacketSegmentation.model_validate(
+            {
+                "segments": [
+                    {"page_number": number, "label": page.label, "confidence": page.confidence}
+                    for number, page in enumerate(self.pages, start=1)
+                ]
+            }
+        )
+
+
+def page_labels_schema(page_count: int) -> type[CertificatePageLabels]:
+    """A schema whose list holds exactly `page_count` labels, so constrained decoding (Ollama,
+    vLLM, llama.cpp) cannot return too many or too few; every provider is validated after."""
+    if not 1 <= page_count <= MAX_CERTIFICATE_PAGES:
+        raise ValueError("Page count is outside the supported range")
+    return create_model(
+        "CertificatePageLabels",
+        __base__=CertificatePageLabels,
+        pages=(
+            Annotated[
+                list[CertificatePageLabel],
+                Field(
+                    min_length=page_count,
+                    max_length=page_count,
+                    description=f"Exactly {page_count} labels: one per page, in page order.",
+                ),
+            ],
+            ...,
+        ),
+    )
+
+
 class ExtractedMeasurement(StrictContract):
     """One reading as printed. Whether it conforms is computed by the rules, never extracted."""
 
@@ -58,11 +101,22 @@ class ExtractedMeasurement(StrictContract):
     ]
     value: Annotated[
         Decimal,
-        Field(description="The measured value as a number, without its unit or a < or > sign."),
+        Field(
+            description=(
+                "The number in the result cell for this row, without its unit or a < or > sign. "
+                "Never a number from the characteristic's name (a test temperature, frequency, or "
+                "offset) and never a specification limit."
+            )
+        ),
     ]
     comparator: Annotated[
         Comparator,
-        Field(description="EQ for a plain value, LT when printed as '< x', GT when '> x'."),
+        Field(
+            description=(
+                "EQ unless the result cell itself starts with '<' (LT) or '>' (GT). The "
+                "specification column ('30 - 40', '0.30 max', '75 min') never sets it."
+            )
+        ),
     ]
     unit: Annotated[str, Field(max_length=24, description="The unit exactly as printed.")]
     method: Annotated[str | None, Field(max_length=80)]
@@ -80,7 +134,15 @@ class SupplierCertificateCandidate(StrictContract):
 
     supplier_name: ExtractedField[str]
     certificate_number: ExtractedField[str]
-    certificate_type: ExtractedField[CertificateType]
+    certificate_type: Annotated[
+        ExtractedField[CertificateType],
+        Field(
+            description=(
+                "COA when titled Certificate of Analysis; COC when titled Certificate of "
+                "Conformance or Conformity, even if it lists measured results."
+            )
+        ),
+    ]
     issue_date: ExtractedField[date]
     po_number: Annotated[
         ExtractedField[str],
@@ -107,7 +169,8 @@ class SupplierCertificateCandidate(StrictContract):
         ExtractedField[str],
         Field(
             description=(
-                "Name and title of the person who signed. Null when the signature line is blank."
+                "The name (and title, if printed) beside or under 'Authorized by' or the signature "
+                "line. Null only when no name appears there at all."
             )
         ),
     ]

@@ -135,3 +135,52 @@ def test_a_misread_value_that_hides_a_failure_trips_both_gates() -> None:
     assert report.false_release_count == 1
     assert report.out_of_spec_misrouted_count == 1
     assert report.measurement_recall < Decimal("1.0000")
+
+
+def test_the_report_shows_each_reading_beside_its_limits_and_the_rules_it_tripped() -> None:
+    report = _run(OracleExtractor({"C19": {"Hardness (Rockwell C)": "24"}}))
+
+    c19 = next(item for item in report.certificates if item.certificate_id == "C19")
+    hardness = next(r for r in c19.readings if r.characteristic == "Hardness (Rockwell C)")
+    assert hardness.value == "24"
+    assert hardness.limits is not None
+    assert hardness.limits.endswith("HRC")
+    assert hardness.within_spec is True
+    assert c19.error_message is None
+    c08 = next(item for item in report.certificates if item.certificate_id == "C08")
+    assert c08.signed is True
+    assert c08.failing_rules  # the shelf-life finding names its rule
+    assert all(rule.startswith("SC-") for rule in c08.failing_rules)
+
+
+class FailingSegmenter(OracleSegmenter):
+    async def segment(
+        self, *, page_count: int, bounded_content: BoundedExtractionContent
+    ) -> CertificatePacketSegmentation:
+        del bounded_content
+        raise ValueError(f"Segmentation returned 1 labels for {page_count} pages\nsecond line")
+
+
+def test_an_error_records_its_message_not_just_its_type() -> None:
+    progress = io.StringIO()
+    report = asyncio.run(
+        run_live_certificates(
+            load_certificate_truth(ROOT / "ground_truth.csv")[:1],
+            root=ROOT,
+            extractor=OracleExtractor(),
+            segmenter=FailingSegmenter(),
+            strategy="TEXT",
+            provider="stub",
+            model="oracle",
+            timeout_seconds=5,
+            progress=progress,
+        )
+    )
+
+    case = report.certificates[0]
+    assert case.status == "ERROR"
+    assert case.error_code == "ValueError"
+    assert case.error_message is not None
+    assert case.error_message.startswith("Segmentation returned 1 labels for")
+    assert "second line" not in case.error_message
+    assert "ValueError: Segmentation returned" in progress.getvalue()

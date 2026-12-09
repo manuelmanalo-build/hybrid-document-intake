@@ -69,6 +69,9 @@ from intake_orchestrator.agent.models import create_chat_model
 from intake_orchestrator.agent.pdf_content import read_bounded_pdf_content
 from intake_orchestrator.agent.prompts import CERTIFICATE_PROMPT_VERSION
 from intake_orchestrator.certificate_validation import (
+    MeasurementData,
+    SpecFacts,
+    check_measurements,
     route_certificate,
     safe_certificate_data,
     validate_certificate_rules,
@@ -88,11 +91,27 @@ FIELD_KEYS: dict[str, Callable[[str], str]] = {
 }
 
 
+class ReadingCheck(BaseModel):
+    """One reading as the model returned it, beside what the rules made of it."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    characteristic: str
+    value: str
+    comparator: str
+    unit: str
+    stated_result: str | None
+    specification: str | None
+    limits: str | None
+    unit_matches: bool
+    within_spec: bool | None
+
+
 class CertificateCaseResult(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     certificate_id: str
     status: Literal["SCORED", "ERROR"]
     error_code: str | None = None
+    error_message: str | None = None
     expected_segments: list[CertificateSegmentLabel]
     observed_segments: list[CertificateSegmentLabel]
     expected_measurements: int
@@ -102,6 +121,9 @@ class CertificateCaseResult(BaseModel):
     expected_queue: str
     observed_queue: str | None
     observed_flags: list[str]
+    failing_rules: list[str] = []
+    signed: bool | None = None
+    readings: list[ReadingCheck] = []
 
 
 class LiveCertificatesReport(BaseModel):
@@ -220,8 +242,18 @@ async def run_live_certificates(
                     fields=[],
                 )
             )
-            certificates.append(_error_case(truth, type(error).__name__, out_of_spec))
-            _progress(progress, position, len(ordered), truth, elapsed, None, type(error).__name__)
+            certificates.append(
+                _error_case(truth, type(error).__name__, _message(error), out_of_spec)
+            )
+            _progress(
+                progress,
+                position,
+                len(ordered),
+                truth,
+                elapsed,
+                None,
+                f"{type(error).__name__}: {_message(error)[:80]}",
+            )
             continue
         elapsed = clock() - started
         cases.append(
@@ -236,7 +268,8 @@ async def run_live_certificates(
         labels: list[CertificateSegmentLabel] = [s.label for s in segmentation.segments]
         data = safe_certificate_data(candidate_business_data(candidate))
         context = offline_context(data, reference=reference, seen=seen, segment_labels=list(labels))
-        route = route_certificate(validate_certificate_rules(data, context))
+        results = validate_certificate_rules(data, context)
+        route = route_certificate(results)
         seen.add(data)
         certificates.append(
             CertificateCaseResult(
@@ -251,6 +284,11 @@ async def run_live_certificates(
                 expected_queue=truth.expected_queue,
                 observed_queue=route.queue,
                 observed_flags=route.flags,
+                failing_rules=[
+                    result.rule_id for result in results if result.outcome in {"FAIL", "REVIEW"}
+                ],
+                signed=bool(data.signatory),
+                readings=_reading_checks(data.measurements, context.specs),
             )
         )
         _progress(progress, position, len(ordered), truth, elapsed, route.queue, None)
@@ -278,13 +316,50 @@ def _progress(
     stream.flush()
 
 
+def _message(error: Exception) -> str:
+    """The first line of the error, bounded; provider errors carry no credentials."""
+    lines = str(error).strip().splitlines()
+    return (lines[0] if lines else type(error).__name__)[:300]
+
+
+def _decimal(value: Decimal) -> str:
+    return format(value.normalize(), "f")
+
+
+def _limits(spec: SpecFacts) -> str:
+    low = "-" if spec.lower is None else _decimal(spec.lower)
+    high = "-" if spec.upper is None else _decimal(spec.upper)
+    return f"{low} to {high} {spec.unit}"
+
+
+def _reading_checks(
+    measurements: list[MeasurementData], specs: tuple[SpecFacts, ...]
+) -> list[ReadingCheck]:
+    """Every reading the model returned, beside the spec it matched and the computed result."""
+    return [
+        ReadingCheck(
+            characteristic=check.characteristic,
+            value=_decimal(check.value),
+            comparator=check.comparator,
+            unit=check.unit,
+            stated_result=check.stated_result,
+            specification=check.spec.characteristic if check.spec else None,
+            limits=_limits(check.spec) if check.spec else None,
+            unit_matches=check.unit_matches,
+            within_spec=check.within_spec,
+        )
+        for check in check_measurements(measurements, specs)
+    ]
+
+
 def _error_case(
-    truth: CertificateTruth, error_code: str, out_of_spec: bool
+    truth: CertificateTruth, error_code: str, error_message: str, out_of_spec: bool
 ) -> CertificateCaseResult:
     return CertificateCaseResult(
         certificate_id=truth.certificate_id,
         status="ERROR",
         error_code=error_code,
+        error_message=error_message,
         expected_segments=truth.segment_labels,
         observed_segments=[],
         expected_measurements=len(truth.measurements),

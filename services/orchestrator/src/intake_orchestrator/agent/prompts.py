@@ -126,13 +126,16 @@ CDP_PROMPT_CONTENT_SHA256 = hashlib.sha256(
 ).hexdigest()
 
 # Supplier-certificate prompts (ADR 0011), versioned and hashed separately.
-CERTIFICATE_PROMPT_VERSION = "certificate-intake-agent-v1"
+# v2: one label per page with the platform numbering pages; result-cell values and comparators,
+# never numbers from characteristic names or the specification column; signatory and type rules.
+CERTIFICATE_PROMPT_VERSION = "certificate-intake-agent-v2"
 
 CERTIFICATE_SEGMENTATION_SYSTEM_PROMPT = (
-    "Label every page of a supplier certificate packet with exactly one of CERTIFICATE (a "
-    "certificate of analysis or conformance), TEST_REPORT (a laboratory or inspection report), "
-    "PACKING_LIST, CORRESPONDENCE (an email or letter), or OTHER, in page order. Never judge "
-    "conformance, quality, routing, or release."
+    "Return one label per page of a supplier certificate packet, in page order, and exactly as "
+    "many labels as there are pages: CERTIFICATE (a certificate of analysis or conformance), "
+    "TEST_REPORT (a laboratory or inspection report), PACKING_LIST, CORRESPONDENCE (an email or "
+    "letter), or OTHER (anything else, such as an advertisement). Never judge conformance, "
+    "quality, routing, or release."
 )
 
 CERTIFICATE_EXTRACTION_SYSTEM_PROMPT = (
@@ -140,13 +143,19 @@ CERTIFICATE_EXTRACTION_SYSTEM_PROMPT = (
     "cite only bounded supplied evidence with its page. po_number, part_number, and part_revision "
     "are the buyer's (customer's) references printed on the certificate, not the supplier's "
     "product code. Record every measured characteristic from the certificate and any test report "
-    "as one measurement: the characteristic and unit exactly as printed, the value as a number, "
-    "comparator LT for a value printed as '< x' and GT for '> x', and the supplier's printed PASS "
-    "or FAIL for that row in stated_result (null when the row has none). Never decide whether a "
-    "value conforms, and never copy the supplier's specification limits into a value. signatory "
-    "is null when the signature line is blank. deviation_requested_in_correspondence is true only "
-    "when a separate email asks the buyer to accept material outside specification. Never make a "
-    "quality, routing, approval, or release decision."
+    "as one measurement. Take the value from the row's result cell only: never a number inside "
+    "the characteristic's name, such as a test temperature, frequency, or offset (in 'Viscosity "
+    "(Brookfield, 25 °C)' the 25 is not the value), and never a number from the specification "
+    "column. The comparator is EQ unless the result cell itself starts with '<' (LT) or '>' "
+    "(GT); a specification such as '30 - 40', '0.30 max', or '75 min' never sets it. Copy the "
+    "characteristic and unit exactly as printed, and the supplier's printed PASS or FAIL for "
+    "that row into stated_result (null when the row has none). Never decide whether a value "
+    "conforms. signatory is the name printed beside or under 'Authorized by' or the signature "
+    "line, and is null only when no name appears there. certificate_type is COC for a "
+    "certificate of conformance, even when it lists measured results. "
+    "deviation_requested_in_correspondence is true only when a separate email asks the buyer to "
+    "accept material outside specification. Never make a quality, routing, approval, or release "
+    "decision."
 )
 
 CERTIFICATE_PROMPT_CONTENT_SHA256 = hashlib.sha256(
