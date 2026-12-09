@@ -162,6 +162,18 @@ services:
         required: false
     healthcheck: *database-healthcheck
 
+  sharepoint-intake:
+    <<: *python-service
+    command: ["python", "-m", "intake_api.sharepoint_intake"]
+    # Opt in with `--profile microsoft` after setting the INTAKE_MICROSOFT_* and SharePoint values.
+    profiles: ["microsoft"]
+    volumes:
+      - document-objects:/var/lib/document-intake/objects
+    depends_on:
+      bootstrap-data:
+        condition: service_completed_successfully
+    healthcheck: *database-healthcheck
+
   streamlit-dashboard:
     build:
       context: .

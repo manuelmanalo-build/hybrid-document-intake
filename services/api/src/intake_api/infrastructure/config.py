@@ -158,6 +158,8 @@ class Settings(BaseSettings):
     sharepoint_released_folder: str = "Released"
     sharepoint_hold_folder: str = "On hold"
     sharepoint_poll_seconds: float = Field(default=60.0, ge=5, le=3600)
+    # Lot-decision field to library column internal names, for example {"lot_number": "LotNumber"}.
+    sharepoint_column_map: dict[str, str] = Field(default_factory=lambda: dict[str, str]())
     fabric_sql_connection_string: SecretStr | None = None
     fabric_reference_schema: str = Field(default="intake", pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
     dynamics_base_url: str | None = None
