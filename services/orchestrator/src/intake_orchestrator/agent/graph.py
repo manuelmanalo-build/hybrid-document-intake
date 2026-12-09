@@ -98,6 +98,7 @@ class AgentState(TypedDict):
     vehicle_lookups: NotRequired[int]
     sow_lookups: NotRequired[int]
     agreement_lookups: NotRequired[int]
+    po_line_lookups: NotRequired[int]
     tools_used: list[str]
     tool_results: dict[str, dict[str, object]]
     requested_tool: str
@@ -444,6 +445,7 @@ async def run_agent(
         "vehicle_lookups": 0,
         "sow_lookups": 0,
         "agreement_lookups": 0,
+        "po_line_lookups": 0,
         "tools_used": [],
         "tool_results": {},
         "reason_codes": [],

@@ -1485,3 +1485,226 @@ class OnboardingIntakeKey(Base):
         enum_type(ClaimKeyStatus, "onboarding_intake_key_status", 16), nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PoLine(Base):
+    """A purchase-order line copied from the ERP for the certificate slice (ADR 0011)."""
+
+    __tablename__ = "po_lines"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "po_number", "line_number", name="uq_po_lines_line"),
+        ForeignKeyConstraint(["tenant_id"], ["tenants.id"], name="fk_po_lines_tenant"),
+        CheckConstraint("status IN ('OPEN', 'CLOSED', 'CANCELLED')", name="ck_po_lines_status"),
+        CheckConstraint("ordered_quantity > 0", name="ck_po_lines_quantity"),
+        Index("ix_po_lines_lookup", "tenant_id", "po_key", "part_key"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    po_number: Mapped[str] = mapped_column(String(40), nullable=False)
+    po_key: Mapped[str] = mapped_column(String(40), nullable=False)
+    line_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    supplier_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    part_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    part_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    revision: Mapped[str] = mapped_column(String(16), nullable=False)
+    ordered_quantity: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class GoodsReceipt(Base):
+    """A goods receipt (lot received into quarantine) copied from the ERP."""
+
+    __tablename__ = "goods_receipts"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id", "receipt_number", "part_key", "lot_key", name="uq_goods_receipts_lot"
+        ),
+        ForeignKeyConstraint(["tenant_id"], ["tenants.id"], name="fk_goods_receipts_tenant"),
+        CheckConstraint(
+            "status IN ('QUARANTINE', 'RELEASED', 'REJECTED')", name="ck_goods_receipts_status"
+        ),
+        CheckConstraint("received_quantity > 0", name="ck_goods_receipts_quantity"),
+        Index("ix_goods_receipts_lookup", "tenant_id", "po_key", "part_key", "lot_key"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    receipt_number: Mapped[str] = mapped_column(String(40), nullable=False)
+    po_number: Mapped[str] = mapped_column(String(40), nullable=False)
+    po_key: Mapped[str] = mapped_column(String(40), nullable=False)
+    part_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    part_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    lot_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    lot_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    received_quantity: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+    received_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class PartRevision(Base):
+    """A part revision copied from the PLM system, with its shelf-life requirement."""
+
+    __tablename__ = "part_revisions"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "part_key", "revision", name="uq_part_revisions_revision"),
+        ForeignKeyConstraint(["tenant_id"], ["tenants.id"], name="fk_part_revisions_tenant"),
+        CheckConstraint("status IN ('RELEASED', 'SUPERSEDED')", name="ck_part_revisions_status"),
+        CheckConstraint(
+            "min_shelf_life_days IS NULL OR min_shelf_life_days >= 0",
+            name="ck_part_revisions_shelf_life",
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    part_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    part_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    revision: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    description: Mapped[str] = mapped_column(String(200), nullable=False)
+    min_shelf_life_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class SpecCharacteristic(Base):
+    """One characteristic of a part revision's specification, with inclusive limits."""
+
+    __tablename__ = "spec_characteristics"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "part_key",
+            "revision",
+            "characteristic",
+            name="uq_spec_characteristics_name",
+        ),
+        ForeignKeyConstraint(["tenant_id"], ["tenants.id"], name="fk_spec_characteristics_tenant"),
+        CheckConstraint(
+            "lower_limit IS NULL OR upper_limit IS NULL OR lower_limit <= upper_limit",
+            name="ck_spec_characteristics_limits",
+        ),
+        CheckConstraint(
+            "lower_limit IS NOT NULL OR upper_limit IS NOT NULL",
+            name="ck_spec_characteristics_has_limit",
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    part_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    part_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    revision: Mapped[str] = mapped_column(String(16), nullable=False)
+    characteristic: Mapped[str] = mapped_column(String(120), nullable=False)
+    aliases: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
+    unit: Mapped[str] = mapped_column(String(24), nullable=False)
+    lower_limit: Mapped[Decimal | None] = mapped_column(Numeric(19, 6), nullable=True)
+    upper_limit: Mapped[Decimal | None] = mapped_column(Numeric(19, 6), nullable=True)
+
+
+class ApprovedSupplier(Base):
+    """Approved supplier list entry: a supplier's approval status for one part."""
+
+    __tablename__ = "approved_suppliers"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id", "supplier_key", "part_key", name="uq_approved_suppliers_part"
+        ),
+        ForeignKeyConstraint(["tenant_id"], ["tenants.id"], name="fk_approved_suppliers_tenant"),
+        CheckConstraint(
+            "status IN ('APPROVED', 'CONDITIONAL', 'DISQUALIFIED')",
+            name="ck_approved_suppliers_status",
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    supplier_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    supplier_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    part_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    part_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class CertificateIntakeKey(Base):
+    """Duplicate-detection keys for SC-016, one row per certificate document."""
+
+    __tablename__ = "certificate_intake_keys"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "document_id", name="uq_certificate_intake_key_document"),
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["documents.tenant_id", "documents.id"],
+            name="fk_certificate_intake_keys_document",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "graph_run_id"],
+            ["graph_runs.tenant_id", "graph_runs.id"],
+            name="fk_certificate_intake_keys_graph_run",
+        ),
+        Index(
+            "ix_certificate_intake_keys_certificate", "tenant_id", "supplier_key", "certificate_key"
+        ),
+        Index("ix_certificate_intake_keys_lot", "tenant_id", "po_key", "part_key", "lot_key"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    document_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    graph_run_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    supplier_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    certificate_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    po_key: Mapped[str] = mapped_column(String(40), nullable=False)
+    part_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    lot_key: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    status: Mapped[ClaimKeyStatus] = mapped_column(
+        enum_type(ClaimKeyStatus, "certificate_intake_key_status", 16), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ExternalDocumentSource(Base):
+    """Where an ingested document came from outside the upload API (a SharePoint item)."""
+
+    __tablename__ = "external_document_sources"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "document_id", name="uq_external_document_sources_document"),
+        UniqueConstraint(
+            "tenant_id",
+            "source_system",
+            "item_id",
+            "content_tag",
+            name="uq_external_document_sources_item_version",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["documents.tenant_id", "documents.id"],
+            name="fk_external_document_sources_document",
+        ),
+        CheckConstraint(
+            "source_system IN ('SHAREPOINT')", name="ck_external_document_sources_system"
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    document_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    source_system: Mapped[str] = mapped_column(String(32), nullable=False)
+    drive_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    item_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    content_tag: Mapped[str] = mapped_column(String(200), nullable=False)
+    item_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    web_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class IntegrationCursor(Base):
+    """A resumable position in an external change feed, such as a Graph delta link."""
+
+    __tablename__ = "integration_cursors"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "source", "scope", name="uq_integration_cursors_scope"),
+        ForeignKeyConstraint(["tenant_id"], ["tenants.id"], name="fk_integration_cursors_tenant"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
+    source: Mapped[str] = mapped_column(String(64), nullable=False)
+    scope: Mapped[str] = mapped_column(String(400), nullable=False)
+    cursor: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

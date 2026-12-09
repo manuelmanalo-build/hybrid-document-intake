@@ -22,3 +22,6 @@ uv run python scripts/generate_evaluation_fixtures.py
 `briefs/README.md`.
 
 `cdp/` holds the 20-packet synthetic CDP-onboarding set (ADR 0010); see `cdp/README.md`.
+
+`certificates/` holds the 20-packet synthetic supplier-certificate set (ADR 0011); see
+`certificates/README.md`.

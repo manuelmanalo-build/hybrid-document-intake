@@ -5,10 +5,11 @@ from collections.abc import Mapping
 from intake_orchestrator.packs.base import DomainPack
 from intake_orchestrator.packs.briefs import BRIEFS_PACK
 from intake_orchestrator.packs.cdp import CDP_PACK
+from intake_orchestrator.packs.certificates import CERTIFICATES_PACK
 from intake_orchestrator.packs.claims import CLAIMS_PACK
 
 PACKS: Mapping[str, DomainPack] = {
-    pack.document_type: pack for pack in (CLAIMS_PACK, BRIEFS_PACK, CDP_PACK)
+    pack.document_type: pack for pack in (CLAIMS_PACK, BRIEFS_PACK, CDP_PACK, CERTIFICATES_PACK)
 }
 
 

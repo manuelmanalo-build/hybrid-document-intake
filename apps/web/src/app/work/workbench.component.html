@@ -254,6 +254,93 @@
                     </table>
                   }
                 </div>
+              } @else if (row.kind === 'measurement') {
+                <div class="list" [class.conflict]="row.conflict">
+                  <span class="claims-muted"
+                    >{{ row.label }} · {{ row.measurements.length }} readings</span
+                  >
+                  @if (specification(); as spec) {
+                    <span class="claims-muted small block"
+                      >Compared with {{ spec.part_number }} rev. {{ spec.revision }}
+                      {{ spec.source === 'PO_LINE' ? '(as ordered)' : '(latest released)' }}. The
+                      rules make the authoritative check.</span
+                    >
+                  }
+                  @if (row.measurements.length > 0) {
+                    <table class="measurements">
+                      <thead>
+                        <tr>
+                          <th scope="col">Characteristic</th>
+                          <th scope="col">Reading</th>
+                          <th scope="col">Specification</th>
+                          <th scope="col">Check</th>
+                          <th scope="col">Supplier says</th>
+                          <th scope="col">
+                            <span class="visually-hidden">Source and correction</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (reading of row.measurements; track reading.key) {
+                          <tr [class.out]="reading.check !== 'IN_SPEC'">
+                            <td [title]="reading.evidence ?? ''">{{ reading.characteristic }}</td>
+                            <td class="claims-mono">{{ reading.reading }} {{ reading.unit }}</td>
+                            <td class="claims-mono">{{ reading.limits }}</td>
+                            <td>
+                              <span
+                                class="claims-chip"
+                                [class.attention]="reading.check !== 'IN_SPEC'"
+                                >{{
+                                  reading.check === 'IN_SPEC'
+                                    ? 'In spec'
+                                    : reading.check === 'OUT_OF_SPEC'
+                                      ? 'Out of spec'
+                                      : reading.check === 'UNIT_MISMATCH'
+                                        ? 'Different unit'
+                                        : 'Not in spec'
+                                }}</span
+                              >
+                            </td>
+                            <td>
+                              {{ reading.stated }}
+                              @if (reading.statedConflict) {
+                                <span class="claims-chip attention">Disagrees</span>
+                              }
+                            </td>
+                            <td class="mapping-actions">
+                              <button
+                                type="button"
+                                class="mini"
+                                [disabled]="reading.page === null"
+                                [attr.aria-label]="'Show source page for ' + reading.characteristic"
+                                (click)="showPage(reading.page)"
+                              >
+                                p.{{ reading.page ?? '–' }}
+                              </button>
+                              <input
+                                class="reading-input"
+                                inputmode="decimal"
+                                [attr.aria-label]="
+                                  'Correct the reading for ' + reading.characteristic
+                                "
+                                [placeholder]="reading.value"
+                                [value]="measurementDraft(reading)"
+                                [disabled]="!claimedByMe()"
+                                (change)="setMeasurement(reading, $event)"
+                              />
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                  @if (row.missing.length > 0) {
+                    <p class="missing">
+                      <span class="claims-chip attention">Not reported</span>
+                      {{ row.missing.join(', ') }}
+                    </p>
+                  }
+                </div>
               } @else if (row.kind === 'list') {
                 <div class="list" [class.conflict]="row.conflict">
                   <span class="claims-muted">{{ row.label }} · {{ row.display }}</span>

@@ -161,6 +161,25 @@ implementations.
 - [x] Add the live CDP diagnostic: mapping precision and recall, queue agreement, and three gates
   (no false ready, every identifier-bearing sample in privacy review, zero identifier leaks).
 
+## Supplier certificate slice (ADR 0011)
+
+- [x] Record the certificate decision, scope, computed conformance, SC-001 through SC-020, and
+  `certificate-routing-v1` (quality outranks every other queue).
+- [x] Add the 20-packet synthetic certificate set with ERP, PLM, and quality reference data, its
+  generator, independent reference rules, and integrity tests.
+- [x] Add the certificate pack: contracts with a measurements list, extraction, reference tables
+  (migration 0011, audited loader, Compose job), `lookup_po_line`, rules, routing, confidence,
+  duplicate keys, the `lot-decision-v1` payload, and review queues with reading corrections
+  (`measurements[i].value`).
+- [x] Extend the workbench with the measurement table: each reading beside its limits, the computed
+  check, the supplier's stated result, and unreported characteristics.
+- [x] Add the live certificate diagnostic with per-certificate progress lines and two gates (no
+  false release, every out-of-spec certificate in quality review).
+- [x] Add the optional Microsoft adapters: SharePoint intake (Graph delta), Fabric reference views,
+  and SharePoint filing and Dynamics 365 lot decisions in the integration worker, tested against
+  fakes ([guide](microsoft-integration.md)).
+- [ ] Connect the adapters to a Microsoft test tenant, Fabric trial, and Dynamics 365 trial.
+
 ## Zapier destinations (Jira and QuickBooks)
 
 - [x] Add destination-ready blocks: `quickbooks-bill-v1` for invoices, `jira-issues-v1` for claims,
@@ -177,5 +196,5 @@ implementations.
 - [x] Add `AGENT_PROVIDER=local` for Ollama and other OpenAI-compatible servers: no cloud key,
   temperature 0, an 8k output budget, Compose access to the host, and evaluations without cost
   approval; tested against a stand-in server ([guide](local-llm.md)).
-- [ ] Run the three live evaluations with a local model and compare them with a cloud model.
+- [ ] Run the live evaluations with a local model and compare them with a cloud model.
 

@@ -23,6 +23,7 @@ class AgentLimits:
     max_vehicle_lookups: int = 2
     max_sow_lookups: int = 2
     max_agreement_lookups: int = 2
+    max_po_line_lookups: int = 2
 
 
 class AgentPolicyGuard:

@@ -25,6 +25,11 @@ _CLAIM_PHRASES = ("loss notice", "first notice of loss", "notice of loss", "fnol
 _INVOICE_PHRASES = ("invoice",)
 _BRIEF_PHRASES = ("campaign brief", "creative brief", "brief:", "brief for")
 _CDP_PHRASES = ("data source onboarding", "onboarding request", "data dictionary")
+_CERTIFICATE_PHRASES = (
+    "certificate of analysis",
+    "certificate of conformance",
+    "certificate of conformity",
+)
 
 
 class DocumentClassification(StrictContract):
@@ -54,6 +59,10 @@ class KeywordDocumentClassifier:
             "cdp" in lowered or "connector" in lowered or "maps to" in lowered
         ):
             return DocumentClassification(value="CDP_ONBOARDING", confidence=Decimal("0.85"))
+        if any(phrase in lowered for phrase in _CERTIFICATE_PHRASES) and (
+            "lot" in lowered or "batch" in lowered or "heat" in lowered
+        ):
+            return DocumentClassification(value="SUPPLIER_CERTIFICATE", confidence=Decimal("0.85"))
         if any(phrase in lowered for phrase in _BRIEF_PHRASES) and "deliverable" in lowered:
             return DocumentClassification(value="CAMPAIGN_BRIEF", confidence=Decimal("0.85"))
         estimate_with_vin = "estimate" in lowered and "vin" in lowered

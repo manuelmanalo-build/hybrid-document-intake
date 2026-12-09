@@ -10,6 +10,7 @@ check it and send it to the right team, and a person approves before anything is
 | Supplier invoices | A checked bill | QuickBooks (bill prepared) |
 | Insurance claim packets | A claim file routed to the right adjuster queue | Jira issue (prepared) |
 | Customer-data onboarding requests | A field-mapping plan, with personal data screened out before the AI sees it | Jira (plan prepared) |
+| Supplier certificates of analysis and conformance | A lot release or hold, with every reading checked against the ordered specification | Dynamics 365 and SharePoint (adapters ready) |
 
 ![The Campaign Delivery project in Jira: the Winter Warmers epic and one task per deliverable, created from an approved brief](docs/images/brief-to-jira.png)
 
@@ -34,9 +35,12 @@ ledger, and dead-letter handling. Angular provides intake and review, while the 
 dashboard exposes tenant-scoped operations projections and authorized replay commands.
 
 Document types are domain packs ([ADR 0009](docs/adr/0009-campaign-brief-document-type-and-domain-packs.md)):
-claims ([ADR 0008](docs/adr/0008-claim-packet-document-type.md)), campaign briefs, and CDP onboarding
-([ADR 0010](docs/adr/0010-cdp-onboarding-document-type.md)) run on the same graph, review API, and
-outbox as invoices; [Zapier integration](docs/zapier-integration.md) covers Jira and QuickBooks.
+claims ([ADR 0008](docs/adr/0008-claim-packet-document-type.md)), campaign briefs, CDP onboarding
+([ADR 0010](docs/adr/0010-cdp-onboarding-document-type.md)), and supplier certificates
+([ADR 0011](docs/adr/0011-supplier-certificate-document-type.md)) run on the same graph, review API,
+and outbox as invoices; [Zapier integration](docs/zapier-integration.md) covers Jira and QuickBooks,
+and [Microsoft integration](docs/microsoft-integration.md) covers SharePoint intake and filing,
+Fabric reference data, and Dynamics 365 lot decisions.
 
 See [the implementation checklist](docs/implementation-checklist.md),
 [architecture overview](docs/architecture-overview.md), and

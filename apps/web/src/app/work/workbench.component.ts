@@ -20,14 +20,17 @@ import {
   PACKS,
   QUEUE_LABELS,
   SEGMENT_LABELS,
+  characteristicKey,
   flagLabel,
   formatDate,
   formatMoney,
+  unitKey,
 } from './work-labels';
 import {
   ClientQuestions,
   ReviewApiService,
   ReviewQueue,
+  SpecCharacteristic,
   WorkField,
   Workbench,
 } from './review-api.service';
@@ -44,6 +47,23 @@ interface FieldRow {
   readonly kind: FieldKind;
   readonly items: readonly ListItemRow[];
   readonly mappings: readonly MappingRow[];
+  readonly measurements: readonly MeasurementRow[];
+  readonly missing: readonly string[];
+}
+
+interface MeasurementRow {
+  readonly key: string;
+  readonly path: string;
+  readonly characteristic: string;
+  readonly reading: string;
+  readonly value: string;
+  readonly unit: string;
+  readonly limits: string;
+  readonly check: 'IN_SPEC' | 'OUT_OF_SPEC' | 'UNIT_MISMATCH' | 'NO_SPEC';
+  readonly stated: string;
+  readonly statedConflict: boolean;
+  readonly page: number | null;
+  readonly evidence: string | null;
 }
 
 interface MappingRow {
@@ -140,6 +160,7 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
     });
   });
   protected readonly scanFlagged = computed(() => this.scanPages().some((page) => page.counts));
+  protected readonly specification = computed(() => this.bench()?.context?.specification ?? null);
   protected readonly isBrief = computed(() => this.bench()?.document_type === 'CAMPAIGN_BRIEF');
   protected readonly needsClientInfo = computed(
     () => this.item()?.route.review_queue === 'NEEDS_CLIENT_INFO',
@@ -452,6 +473,8 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
       conflict,
       kind,
       mappings: kind === 'mapping' ? this.mappingRows(field, values) : [],
+      measurements: kind === 'measurement' ? this.measurementRows(field, values) : [],
+      missing: kind === 'measurement' ? this.missingCharacteristics(values) : [],
       items: values.map((value, index) => {
         const item = (value ?? {}) as Readonly<Record<string, unknown>>;
         const evidence = field.items?.[index];
@@ -467,6 +490,82 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
         };
       }),
     };
+  }
+
+  protected setMeasurement(row: MeasurementRow, event: Event): void {
+    const value = (event.target as HTMLInputElement).value.trim();
+    const path = `${row.path}.value`;
+    this.drafts.update((drafts) => {
+      const next = Object.fromEntries(Object.entries(drafts).filter(([key]) => key !== path));
+      if (value !== '' && value !== row.value) next[path] = value;
+      return next;
+    });
+  }
+
+  protected measurementDraft(row: MeasurementRow): string {
+    return this.drafts()[`${row.path}.value`] ?? '';
+  }
+
+  private matchSpec(name: string): SpecCharacteristic | undefined {
+    const key = characteristicKey(name);
+    if (key === '') return undefined;
+    return (this.specification()?.characteristics ?? []).find((spec) => {
+      const names = [spec.characteristic, ...spec.aliases].map(characteristicKey);
+      return names.some((candidate) => candidate !== '' && key.startsWith(candidate));
+    });
+  }
+
+  /** Display only: the same comparison the SC rules make, which stay authoritative. */
+  private measurementRows(field: WorkField, values: readonly unknown[]): MeasurementRow[] {
+    return values.map((value, index) => {
+      const item = (value ?? {}) as Readonly<Record<string, unknown>>;
+      const characteristic = scalarText(item['characteristic']);
+      const reading = scalarText(item['value']);
+      const unit = scalarText(item['unit']);
+      const comparator = scalarText(item['comparator']) || 'EQ';
+      const stated = scalarText(item['stated_result']);
+      const spec = this.matchSpec(characteristic);
+      let check: MeasurementRow['check'] = 'NO_SPEC';
+      if (spec !== undefined) {
+        check =
+          unitKey(unit) !== unitKey(spec.unit)
+            ? 'UNIT_MISMATCH'
+            : withinLimits(Number(reading), comparator, spec)
+              ? 'IN_SPEC'
+              : 'OUT_OF_SPEC';
+      }
+      const computed = check === 'IN_SPEC' ? 'PASS' : check === 'OUT_OF_SPEC' ? 'FAIL' : null;
+      const evidence = field.items?.[index];
+      return {
+        key: `${field.name}-${String(index)}`,
+        path: `${field.name}[${String(index)}]`,
+        characteristic,
+        reading:
+          comparator === 'LT' ? `< ${reading}` : comparator === 'GT' ? `> ${reading}` : reading,
+        value: reading,
+        unit,
+        limits: spec ? limitsText(spec) : 'No specification',
+        check,
+        stated: stated || '—',
+        statedConflict: computed !== null && stated !== '' && stated !== computed,
+        page: evidence?.source_page ?? null,
+        evidence: evidence?.evidence_excerpt ?? null,
+      };
+    });
+  }
+
+  private missingCharacteristics(values: readonly unknown[]): string[] {
+    const reported = new Set(
+      values
+        .map((value) =>
+          this.matchSpec(scalarText((value as Record<string, unknown>)['characteristic'])),
+        )
+        .filter((spec): spec is SpecCharacteristic => spec !== undefined)
+        .map((spec) => spec.characteristic),
+    );
+    return (this.specification()?.characteristics ?? [])
+      .map((spec) => spec.characteristic)
+      .filter((name) => !reported.has(name));
   }
 
   protected setMapping(row: MappingRow, event: Event): void {
@@ -534,6 +633,22 @@ export class WorkbenchComponent implements OnInit, OnDestroy {
     if (kind === 'coverage') return value === 'COLLISION' ? 'Collision' : 'Comprehensive';
     return scalarText(value);
   }
+}
+
+function withinLimits(value: number, comparator: string, spec: SpecCharacteristic): boolean {
+  const lower = spec.lower_limit === null ? null : Number(spec.lower_limit);
+  const upper = spec.upper_limit === null ? null : Number(spec.upper_limit);
+  if (!Number.isFinite(value)) return false;
+  if (comparator === 'LT') return lower === null && upper !== null && value <= upper;
+  if (comparator === 'GT') return upper === null && lower !== null && value >= lower;
+  return (lower === null || value >= lower) && (upper === null || value <= upper);
+}
+
+function limitsText(spec: SpecCharacteristic): string {
+  const { lower_limit: lower, upper_limit: upper, unit } = spec;
+  if (lower !== null && upper !== null) return `${lower}–${upper} ${unit}`;
+  if (lower !== null) return `≥ ${lower} ${unit}`;
+  return `≤ ${upper ?? ''} ${unit}`;
 }
 
 function scalarText(value: unknown): string {

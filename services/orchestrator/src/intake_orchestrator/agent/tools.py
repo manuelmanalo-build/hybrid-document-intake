@@ -25,6 +25,12 @@ from intake_orchestrator.agent.cdp_contracts import (
     SegmentOnboardingPacketInput,
     SegmentOnboardingPacketOutput,
 )
+from intake_orchestrator.agent.certificate_contracts import (
+    LookupPoLineInput,
+    LookupPoLineOutput,
+    SegmentCertificatePacketInput,
+    SegmentCertificatePacketOutput,
+)
 from intake_orchestrator.agent.claim_contracts import (
     ExtractClaimInput,
     ExtractClaimOutput,
@@ -86,6 +92,10 @@ TOOL_SCHEMAS: dict[str, type[BaseModel]] = {
     "extract_onboarding_from_text": ExtractClaimInput,
     "extract_onboarding_from_visual_content": ExtractClaimInput,
     "lookup_data_agreement": LookupDataAgreementInput,
+    "segment_certificate_packet": SegmentCertificatePacketInput,
+    "extract_certificate_from_text": ExtractClaimInput,
+    "extract_certificate_from_visual_content": ExtractClaimInput,
+    "lookup_po_line": LookupPoLineInput,
 }
 
 TOOL_OUTPUT_SCHEMAS: dict[str, type[BaseModel]] = {
@@ -112,6 +122,10 @@ TOOL_OUTPUT_SCHEMAS: dict[str, type[BaseModel]] = {
     "extract_onboarding_from_text": ExtractClaimOutput,
     "extract_onboarding_from_visual_content": ExtractClaimOutput,
     "lookup_data_agreement": LookupDataAgreementOutput,
+    "segment_certificate_packet": SegmentCertificatePacketOutput,
+    "extract_certificate_from_text": ExtractClaimOutput,
+    "extract_certificate_from_visual_content": ExtractClaimOutput,
+    "lookup_po_line": LookupPoLineOutput,
 }
 
 INVOICE_TOOLS = frozenset(
@@ -131,7 +145,7 @@ TOOL_DESCRIPTIONS = {
     "inspect_document": "Inspect tenant-scoped PDF metadata and bounded content characteristics.",
     "classify_document": (
         "Classify the inspected document as AP_INVOICE, CLAIM_PACKET, CAMPAIGN_BRIEF, "
-        "CDP_ONBOARDING, UNSUPPORTED, or UNKNOWN."
+        "CDP_ONBOARDING, SUPPLIER_CERTIFICATE, UNSUPPORTED, or UNKNOWN."
     ),
     "extract_invoice_from_text": "Extract an AP invoice candidate from bounded PDF text.",
     "extract_invoice_from_visual_content": "Extract an AP invoice candidate from visual pages.",
@@ -139,7 +153,7 @@ TOOL_DESCRIPTIONS = {
     "lookup_purchase_order": "Look up a tenant-scoped purchase-order reference.",
     "validate_candidate": (
         "Run the deterministic rules for the candidate's document type (invoice BR, claim CR, "
-        "brief CB, or onboarding CD rules) for advisory agent feedback."
+        "brief CB, onboarding CD, or certificate SC rules) for advisory agent feedback."
     ),
     "retry_extraction": "Authorize a bounded subsequent extraction attempt.",
     "submit_recommendation": "Submit the final non-authoritative recommendation.",
@@ -183,6 +197,19 @@ TOOL_DESCRIPTIONS = {
     ),
     "lookup_data_agreement": (
         "For a CDP_ONBOARDING only: find the client's data processing agreement."
+    ),
+    "segment_certificate_packet": (
+        "For a SUPPLIER_CERTIFICATE only: label every page (certificate, test report, packing "
+        "list, correspondence, other)."
+    ),
+    "extract_certificate_from_text": (
+        "For a SUPPLIER_CERTIFICATE only: extract the certificate and every measurement from text."
+    ),
+    "extract_certificate_from_visual_content": (
+        "For a SUPPLIER_CERTIFICATE only: extract the certificate from page images (scans)."
+    ),
+    "lookup_po_line": (
+        "For a SUPPLIER_CERTIFICATE only: find the purchase-order line for a PO and part."
     ),
     "lookup_policy_vehicle": (
         "For a CLAIM_PACKET only: check whether a VIN is on a policy (EXACT, NEAR, or NONE)."

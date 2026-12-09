@@ -47,6 +47,7 @@ HIGH_PRIORITY_QUEUES = frozenset(
         "LEGAL_REVIEW",
         "RUSH_REVIEW",
         "AGREEMENT_REVIEW",
+        "QUALITY_REVIEW",
     }
 )
 TYPE_NOUNS: Mapping[str, str] = {
@@ -54,6 +55,7 @@ TYPE_NOUNS: Mapping[str, str] = {
     "CLAIM_PACKET": "Claim",
     "CAMPAIGN_BRIEF": "Brief",
     "CDP_ONBOARDING": "Onboarding request",
+    "SUPPLIER_CERTIFICATE": "Certificate",
 }
 
 

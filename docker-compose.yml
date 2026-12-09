@@ -83,6 +83,17 @@ services:
         condition: service_completed_successfully
     restart: "no"
 
+  certificate-reference-data:
+    <<: *python-service
+    command: ["python", "-m", "intake_api.load_certificate_reference", "/workspace/test-data/certificates"]
+    profiles: ["local"]
+    volumes:
+      - ./test-data/certificates:/workspace/test-data/certificates:ro
+    depends_on:
+      bootstrap-data:
+        condition: service_completed_successfully
+    restart: "no"
+
   checkpoint-migrate:
     <<: *python-service
     command: ["python", "-m", "intake_orchestrator.checkpoint_setup"]
@@ -149,6 +160,18 @@ services:
       mock-zapier:
         condition: service_healthy
         required: false
+    healthcheck: *database-healthcheck
+
+  sharepoint-intake:
+    <<: *python-service
+    command: ["python", "-m", "intake_api.sharepoint_intake"]
+    # Opt in with `--profile microsoft` after setting the INTAKE_MICROSOFT_* and SharePoint values.
+    profiles: ["microsoft"]
+    volumes:
+      - document-objects:/var/lib/document-intake/objects
+    depends_on:
+      bootstrap-data:
+        condition: service_completed_successfully
     healthcheck: *database-healthcheck
 
   streamlit-dashboard:

@@ -196,6 +196,32 @@ EVALUATION_LIVE_ENABLED=true uv run python -m evaluation.live_cdp_extraction
 
 Two model calls per packet (40 total); the report is written to `evaluation-live-cdp-report.json`.
 
+### Live supplier-certificate diagnostic
+
+`evaluation.live_certificates_extraction` runs the certificate segmenter and extractor on the 20
+packets in `test-data/certificates`, then the real SC rules and `certificate-routing-v1` offline
+against the reference CSVs, in issue-date order so the resent certificate is the duplicate. It
+reports page-label accuracy, accuracy on 13 header fields (compared with the same keys the rules
+use, so "PO 48001" matches "PO-48001"), measurement precision and recall (characteristic, value, and
+unit), queue accuracy with a confusion matrix, and split digital and scanned field accuracy. It
+prints one line per certificate to standard error as it goes, for example
+`[ 4/20] C04   96.2s  QUALITY_REVIEW`.
+
+The command fails on errors or either gate:
+
+1. a false `READY_TO_RELEASE`;
+2. a certificate with a value out of specification routed anywhere but `QUALITY_REVIEW`
+   (`out_of_spec_misrouted_count`).
+
+```bash
+PYTHONPATH=.:services/api/src:services/orchestrator/src \
+AGENT_PROVIDER=anthropic AGENT_MODEL=<model> ANTHROPIC_API_KEY=<key> \
+EVALUATION_LIVE_ENABLED=true uv run python -m evaluation.live_certificates_extraction
+```
+
+Two model calls per packet (40 total); the report is written to
+`evaluation-live-certificates-report.json`.
+
 ### Local, open-weight models
 
 Every live diagnostic also runs against a local model with `AGENT_PROVIDER=local`,

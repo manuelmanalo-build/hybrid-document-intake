@@ -6,7 +6,7 @@ An overview of the business case. Engineers: start with the [README](../README.m
 
 This demo is a document-intake platform: it turns the documents a business receives into checked, approved work in the tools its teams already use. An AI model reads each document, fixed business rules check it and send it to the right team, and a person approves before anything is created.
 
-It handles four document types today, each with its own fields, rules, and queues on a shared core:
+It handles five document types today, each with its own fields, rules, and queues on a shared core:
 
 | Document | What the platform produces | Where it goes |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ It handles four document types today, each with its own fields, rules, and queue
 | Supplier invoices | A checked bill | QuickBooks (bill prepared) |
 | Insurance claim packets | A claim file routed to the right adjuster queue | Jira issue (prepared) |
 | Customer-data onboarding requests | A field-mapping plan, with personal data screened out before the AI sees it | Jira (plan prepared) |
+| Supplier certificates of analysis and conformance | A lot release or hold, with every reading checked against the ordered specification | Dynamics 365 and SharePoint (adapters ready) |
 
 The rest of this overview follows one of them, campaign briefs, through the full loop.
 
@@ -67,8 +68,35 @@ Every step is recorded, so anyone can see later why a brief went to a queue and 
 - **Clear ownership.** Each brief lands in the queue of the team that should look at it, with a service-level target for the first review.
 - **Teams stay in their tools.** Planners work in Jira as they do today; the demo feeds it rather than replacing it.
 
-The other three document types run through the same steps on the same core. Adding another one means adding its fields, rules, and queues, not rebuilding the system.
+The other four document types run through the same steps on the same core. Adding another one means adding its fields, rules, and queues, not rebuilding the system.
+
+## Runs on a laptop, with a free model
+
+The platform can swap the cloud AI for a free, open model running on the user's own computer. One setting points it there; the rules, queues, and approvals stay exactly the same.
+
+- **Documents stay on the machine.** No brief text or extracted value goes to a cloud provider.
+- **No per-call cost.** Tests and demos can run as often as needed.
+- **Same yardstick.** The same 20-brief test and safety gate score a local model and a cloud model side by side.
+
+The trade-off is speed: a brief takes about 100 seconds on a laptop, against seconds in the cloud. Setup: [Running with a local, open-weight model](local-llm.md).
+
+## Testing a local model: measure, diagnose, fix
+
+A small open model (Qwen 3.5, 4 billion parameters, on a Mac) got the routine Winter Warmers brief fully right on its fourth run. Each run was scored against the brief's known answers, and each change targeted one diagnosed cause.
+
+| Run | Result | Cause found | Change before the next run |
+| --- | --- | --- | --- |
+| 1 | Timed out after about 6 minutes | The model writes hidden "thinking" before every answer, and that alone used up the time | Thinking turned off with one setting |
+| 2 | Finished in 108 seconds with every field right, but sent to traffic review | The model copied the brief's three deliverables into the "added by a later email" list, so the rules saw new work. One theory: its working memory (4,000 tokens) was cutting off the instructions | Working memory raised to 32,000 tokens to test that theory |
+| 3 | Same as run 2 | Memory theory ruled out; the instructions themselves were ambiguous | Instructions rewritten: that list is only for a separate, later email, and stays empty otherwise |
+| 4 | 99 seconds, every measure correct, routed to ready for planning | None left | None |
+
+**The fix went into the instructions, not the rules.** Loosening the rule that flags work added by email would have cleared this brief, but it would also let real changes slip through, like the moved launch date in the example above. The rule stayed; the model was told more clearly what to report.
+
+**The safety gate held throughout.** Every failed run sent the brief to a person for review; no run marked it ready when it wasn't. A weaker model costs review time, not a wrong plan.
 
 ## Where it stands
 
 The brief-to-Jira loop runs end to end today: a brief approved in the review screen becomes an epic and its tasks in a real Jira project, with no manual steps in between. The demo uses 20 fictional briefs that cover the common problems, from missing budgets to a pharma brief that needs legal review.
+
+The same loop also runs on a free open model on a laptop, which now handles the routine brief as accurately as the test expects.

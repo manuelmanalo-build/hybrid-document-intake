@@ -310,3 +310,110 @@ export function cdpWorkbench(claimedBy: string | null = null): Workbench {
     reroutes: [],
   };
 }
+
+export function certificateWorkbench(claimedBy: string | null = null): Workbench {
+  const field = (name: string, value: unknown) => ({
+    name,
+    value,
+    confidence: '0.9300',
+    source_page: 1,
+    evidence_excerpt: `Evidence for ${name}`,
+    reviewed: false,
+  });
+  return {
+    document_type: 'SUPPLIER_CERTIFICATE',
+    context: {
+      specification: {
+        part_number: 'RC-1042',
+        revision: 'C',
+        source: 'PO_LINE',
+        characteristics: [
+          {
+            characteristic: 'Melt flow index',
+            aliases: ['MFI'],
+            unit: 'g/10min',
+            lower_limit: '30',
+            upper_limit: '40',
+          },
+          {
+            characteristic: 'Moisture content',
+            aliases: ['Moisture'],
+            unit: '%',
+            lower_limit: null,
+            upper_limit: '0.2',
+          },
+          {
+            characteristic: 'Tensile strength',
+            aliases: [],
+            unit: 'MPa',
+            lower_limit: '75',
+            upper_limit: null,
+          },
+        ],
+      },
+    },
+    item: queueItem({
+      review_task_id: 'task-c04',
+      document_id: 'doc-c04',
+      document_type: 'SUPPLIER_CERTIFICATE',
+      claimed_by_user_id: claimedBy,
+      original_filename: 'C04_certificate.pdf',
+      summary: {
+        reference: 'PO-48006',
+        party: 'Calder Polymers Inc.',
+        subject: 'RC-1042 rev. C · lot CP-2611-12',
+        event_label: 'Issued',
+        event_date: '2026-11-09',
+        context: 'CP-C-26-1203',
+        amount: null,
+        item_count: 2,
+      },
+      route: {
+        review_queue: 'QUALITY_REVIEW',
+        reason_code: 'QUALITY_HOLD',
+        flags: ['OUT_OF_SPEC', 'STATED_RESULT_CONFLICT'],
+        routed_by: 'RULES',
+        routing_version: 'certificate-routing-v1',
+      },
+    }),
+    review_cycle: 1,
+    rules: [
+      {
+        rule_id: 'SC-012',
+        name: 'Every reported value is within its limits (computed)',
+        outcome: 'FAIL',
+        reason_code: 'OUT_OF_SPEC',
+      },
+    ],
+    fields: [
+      field('supplier_name', 'Calder Polymers Inc.'),
+      field('po_number', 'PO-48006'),
+      field('lot_number', 'CP-2611-12'),
+      field('deviation_requested_in_correspondence', false),
+      {
+        ...field('measurements', [
+          {
+            characteristic: 'Melt Flow Index (275 °C/5 kg)',
+            value: '33.8',
+            comparator: 'EQ',
+            unit: 'g/10 min',
+            stated_result: 'PASS',
+          },
+          {
+            characteristic: 'Moisture',
+            value: '0.27',
+            comparator: 'EQ',
+            unit: '%',
+            stated_result: 'PASS',
+          },
+        ]),
+        items: [
+          { confidence: '0.93', source_page: 1, evidence_excerpt: 'MFI 33.8' },
+          { confidence: '0.93', source_page: 1, evidence_excerpt: 'Moisture 0.27 PASS' },
+        ],
+      },
+    ],
+    segments: [{ page_number: 1, label: 'CERTIFICATE', confidence: '0.95' }],
+    reroutes: [],
+  };
+}

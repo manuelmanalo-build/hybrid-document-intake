@@ -34,6 +34,16 @@ NEW_QUEUES = (
     "MAPPING_REVIEW",
     "ONBOARDING_REVIEW",
 )
+# Values added by later migrations, excluded when this migration restores earlier constraints.
+LATER_LABELS = ("CERTIFICATE", "TEST_REPORT", "PACKING_LIST")
+LATER_QUEUES = (
+    "READY_TO_RELEASE",
+    "QUALITY_REVIEW",
+    "ENGINEERING_REVIEW",
+    "PURCHASING_REVIEW",
+    "NEEDS_SUPPLIER_INFO",
+    "RECEIVING_REVIEW",
+)
 QUEUE_COLUMNS = (
     ("claim_routing_decisions", "review_queue", "claim_review_queue"),
     ("claim_reroutes", "from_queue", "claim_reroute_from_queue"),
@@ -74,20 +84,38 @@ def downgrade() -> None:
     _replace(
         "audit_events",
         "audit_event_type",
-        _in("event_type", [e.value for e in AuditEventType if e != ADDED]),
+        _in(
+            "event_type",
+            [
+                e.value
+                for e in AuditEventType
+                if e not in (ADDED, AuditEventType.CERTIFICATE_REFERENCE_DATA_LOADED)
+            ],
+        ),
     )
     for table, column, constraint in QUEUE_COLUMNS:
         _replace(
             table,
             constraint,
-            _in(column, [queue.value for queue in ReviewQueue if queue.value not in NEW_QUEUES]),
+            _in(
+                column,
+                [
+                    queue.value
+                    for queue in ReviewQueue
+                    if queue.value not in NEW_QUEUES + LATER_QUEUES
+                ],
+            ),
         )
     _replace(
         "document_page_segments",
         "page_segment_label",
         _in(
             "segment_label",
-            [label.value for label in PageSegmentLabel if label.value not in NEW_LABELS],
+            [
+                label.value
+                for label in PageSegmentLabel
+                if label.value not in NEW_LABELS + LATER_LABELS
+            ],
         ),
     )
     for table_name in reversed(TABLES):

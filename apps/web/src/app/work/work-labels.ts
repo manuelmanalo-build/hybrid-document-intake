@@ -20,6 +20,12 @@ export const QUEUE_LABELS: Readonly<Record<ReviewQueue, string>> = {
   PRIVACY_REVIEW: 'Privacy review',
   MAPPING_REVIEW: 'Mapping review',
   ONBOARDING_REVIEW: 'Onboarding review',
+  READY_TO_RELEASE: 'Ready to release',
+  QUALITY_REVIEW: 'Quality review',
+  ENGINEERING_REVIEW: 'Engineering review',
+  PURCHASING_REVIEW: 'Purchasing review',
+  NEEDS_SUPPLIER_INFO: 'Needs supplier info',
+  RECEIVING_REVIEW: 'Receiving review',
 };
 
 export type FlagTone = 'attention' | 'info' | 'plain';
@@ -71,6 +77,24 @@ const FLAGS: Readonly<Partial<Record<string, readonly [string, FlagTone]>>> = {
   SENSITIVE_DATA_NOT_PERMITTED: ['Sensitive data not permitted', 'attention'],
   RETENTION_EXCEEDS_AGREEMENT: ['Retention over agreement', 'attention'],
   DUPLICATE_REQUEST: ['Possible duplicate', 'attention'],
+  PO_NOT_FOUND: ['PO not found', 'attention'],
+  SUPPLIER_MISMATCH: ['Not the PO supplier', 'attention'],
+  PART_NOT_ON_PO: ['Part not on the PO', 'attention'],
+  NO_MATCHING_RECEIPT: ['Lot not received', 'attention'],
+  QUANTITY_MISMATCH: ['Quantity short of receipt', 'attention'],
+  REVISION_MISMATCH: ['Revision differs from PO', 'attention'],
+  REVISION_NOT_RELEASED: ['Revision not released', 'attention'],
+  SUPPLIER_NOT_APPROVED: ['Supplier not approved for part', 'attention'],
+  CERTIFICATE_INCOMPLETE: ['Certificate incomplete', 'attention'],
+  NOT_SIGNED: ['Not signed', 'attention'],
+  CHARACTERISTIC_MISSING: ['Characteristic not reported', 'attention'],
+  UNIT_MISMATCH: ['Unit differs from spec', 'attention'],
+  OUT_OF_SPEC: ['Out of specification', 'attention'],
+  STATED_RESULT_CONFLICT: ["Supplier's result disagrees", 'attention'],
+  SHELF_LIFE_SHORT: ['Short shelf life', 'attention'],
+  DEVIATION_REQUESTED: ['Deviation requested', 'attention'],
+  DUPLICATE_CERTIFICATE: ['Possible duplicate', 'attention'],
+  MEASUREMENT_LOW_CONFIDENCE: ['Low-confidence reading', 'attention'],
 };
 
 export function flagLabel(code: string): { readonly label: string; readonly tone: FlagTone } {
@@ -99,6 +123,9 @@ export const SEGMENT_LABELS: Readonly<Record<string, string>> = {
   DATA_DICTIONARY: 'Data dictionary',
   SAMPLE_EXTRACT: 'Sample extract',
   PRIVACY_ADDENDUM: 'Privacy addendum',
+  CERTIFICATE: 'Certificate',
+  TEST_REPORT: 'Test report',
+  PACKING_LIST: 'Packing list',
   OTHER: 'Other',
 };
 
@@ -124,7 +151,8 @@ export function formatDate(value: string | null): string {
   return year && month && day ? `${month}/${day}/${year}` : value;
 }
 
-export type FieldKind = 'text' | 'boolean' | 'coverage' | 'date' | 'money' | 'list' | 'mapping';
+export type FieldKind =
+  'text' | 'boolean' | 'coverage' | 'date' | 'money' | 'list' | 'mapping' | 'measurement';
 
 export interface PackUi {
   readonly type: PackType;
@@ -400,11 +428,94 @@ const CDP_UI: PackUi = {
   focusField: 'go_live_in_correspondence',
 };
 
+const CERTIFICATE_UI: PackUi = {
+  type: 'SUPPLIER_CERTIFICATE',
+  label: 'Certificates',
+  singular: 'certificate',
+  queues: [
+    'READY_TO_RELEASE',
+    'QUALITY_REVIEW',
+    'ENGINEERING_REVIEW',
+    'PURCHASING_REVIEW',
+    'NEEDS_SUPPLIER_INFO',
+    'RECEIVING_REVIEW',
+    'DUPLICATE_REVIEW',
+  ],
+  columns: { item: 'Certificate', party: 'Supplier and lot', event: 'Issued', amount: 'Readings' },
+  groups: [
+    [
+      'Certificate',
+      ['supplier_name', 'certificate_number', 'certificate_type', 'issue_date', 'signatory'],
+    ],
+    [
+      'Order and lot',
+      ['po_number', 'part_number', 'part_revision', 'lot_number', 'quantity', 'quantity_unit'],
+    ],
+    ['Dates', ['manufacture_date', 'expiry_date']],
+    ['Correspondence', ['deviation_requested_in_correspondence']],
+    ['Readings', ['measurements']],
+  ],
+  labels: {
+    supplier_name: 'Supplier',
+    certificate_number: 'Certificate no.',
+    certificate_type: 'Type',
+    issue_date: 'Issued',
+    signatory: 'Signed by',
+    po_number: 'PO',
+    part_number: 'Part',
+    part_revision: 'Revision',
+    lot_number: 'Lot / batch',
+    quantity: 'Quantity',
+    quantity_unit: 'Unit',
+    manufacture_date: 'Manufactured',
+    expiry_date: 'Expires',
+    deviation_requested_in_correspondence: 'Deviation requested by email',
+    measurements: 'Reported on the certificate',
+  },
+  kinds: {
+    issue_date: 'date',
+    manufacture_date: 'date',
+    expiry_date: 'date',
+    deviation_requested_in_correspondence: 'boolean',
+    measurements: 'measurement',
+  },
+  cleanLabel: 'Conforms and matches the order',
+  itemNoun: 'readings',
+  conflicts: (value) =>
+    value('deviation_requested_in_correspondence') === true
+      ? ['deviation_requested_in_correspondence']
+      : [],
+  focusField: 'deviation_requested_in_correspondence',
+};
+
 export const PACKS: Readonly<Record<PackType, PackUi>> = {
   CLAIM_PACKET: CLAIM_UI,
   CAMPAIGN_BRIEF: BRIEF_UI,
   CDP_ONBOARDING: CDP_UI,
+  SUPPLIER_CERTIFICATE: CERTIFICATE_UI,
 };
+
+/** Spelling-only unit comparison, mirroring the server rules: never a conversion. */
+export function unitKey(unit: string): string {
+  const text = unit
+    .replaceAll(/\s/g, '')
+    .toLowerCase()
+    .replaceAll(/[µμ]/g, 'u')
+    .replaceAll('ω', 'ohm');
+  const aliases: Readonly<Record<string, string>> = {
+    micron: 'um',
+    microns: 'um',
+    cps: 'cp',
+    'mpa·s': 'cp',
+    'mpa.s': 'cp',
+    mpas: 'cp',
+  };
+  return aliases[text] ?? text;
+}
+
+export function characteristicKey(name: string): string {
+  return name.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
+}
 
 export const IDENTIFIER_LABELS: Readonly<Record<string, readonly [string, string]>> = {
   EMAIL: ['email address', 'email addresses'],

@@ -98,6 +98,10 @@ export PYTHONPATH=.:services/api/src:services/orchestrator/src
 uv run python -m evaluation.live_briefs_extraction
 ```
 
+The other live evaluations run the same way: `evaluation.live_claims_extraction`,
+`evaluation.live_cdp_extraction`, and `evaluation.live_certificates_extraction` (which prints a
+progress line per certificate).
+
 No `EVALUATION_LIVE_ENABLED` or API key is needed. The report records the provider (`local`) and
 the model name, so local and cloud runs can be compared side by side. With a text-only model, the
 two scanned packets in each set are reported as errors.

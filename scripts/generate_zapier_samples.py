@@ -22,6 +22,7 @@ from intake_api.application.integration_payloads import (
 )
 
 OUT = Path("docs/integrations/samples")
+CERTIFICATES = Path("test-data/certificates")
 
 
 def _envelope(key: str, document_type: str, business_data: dict[str, object]) -> dict[str, object]:
@@ -31,6 +32,7 @@ def _envelope(key: str, document_type: str, business_data: dict[str, object]) ->
         "CLAIM_PACKET": "000000000002",
         "CAMPAIGN_BRIEF": "000000000003",
         "CDP_ONBOARDING": "000000000004",
+        "SUPPLIER_CERTIFICATE": "000000000005",
     }[document_type]
     return {
         "event_version": "1.0",
@@ -41,6 +43,33 @@ def _envelope(key: str, document_type: str, business_data: dict[str, object]) ->
         "business_data": business_data,
         "event_key": key,
     }
+
+
+def certificate_hold(key: str) -> dict[str, object]:
+    """C04, approved as read: moisture out of specification, so the lot is held."""
+    from evaluation.certificates_truth import (
+        SeenCertificates,
+        load_certificate_truth,
+        load_reference,
+        offline_context,
+    )
+
+    from intake_orchestrator.certificate_validation import validate_certificate_rules
+    from intake_orchestrator.packs.certificates import lot_decision
+
+    truth = next(
+        t
+        for t in load_certificate_truth(CERTIFICATES / "ground_truth.csv")
+        if t.certificate_id == "C04"
+    )
+    data = truth.candidate_data()
+    context = offline_context(
+        data,
+        reference=load_reference(CERTIFICATES),
+        seen=SeenCertificates(),
+        segment_labels=list(truth.segment_labels),
+    )
+    return lot_decision(data, context, validate_certificate_rules(data, context), event_key=key)
 
 
 def samples() -> dict[str, dict[str, object]]:
@@ -188,6 +217,18 @@ def samples() -> dict[str, dict[str, object]]:
             "document_type": "CDP_ONBOARDING",
             "onboarding_plan": plan,
             "jira": cdp_jira(plan, event_key=key),
+        },
+        "approved-supplier-certificate.json": {
+            **_envelope(key, "SUPPLIER_CERTIFICATE", {}),
+            "document_type": "SUPPLIER_CERTIFICATE",
+            "lot_decision": certificate_hold(key),
+            "source_file": {
+                "system": "SHAREPOINT",
+                "drive_id": "b!example-drive-id",
+                "item_id": "01EXAMPLEITEMID",
+                "name": "C04_certificate.pdf",
+                "web_url": "https://contoso.sharepoint.com/sites/receiving/Incoming/C04_certificate.pdf",
+            },
         },
         "routed-claim.json": routed_event(
             event_key="routed:00000000-0000-4000-8000-0000000000c1:1:rules",
