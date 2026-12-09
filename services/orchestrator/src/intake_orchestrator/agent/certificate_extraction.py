@@ -11,7 +11,9 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from intake_orchestrator.agent.certificate_contracts import (
     CertificatePacketSegmentation,
+    CertificatePageLabels,
     SupplierCertificateCandidate,
+    page_labels_schema,
 )
 from intake_orchestrator.agent.extraction import (
     BoundedExtractionContent,
@@ -139,12 +141,13 @@ class LangChainStructuredCertificateExtractor:
 
 class LangChainStructuredCertificateSegmenter:
     def __init__(self, *, model: BaseChatModel) -> None:
-        self._runnable = model.with_structured_output(CertificatePacketSegmentation)
+        self._model = model
 
     async def segment(
         self, *, page_count: int, bounded_content: BoundedExtractionContent
     ) -> CertificatePacketSegmentation:
-        raw = await self._runnable.ainvoke(
+        schema = page_labels_schema(page_count)
+        raw = await self._model.with_structured_output(schema).ainvoke(
             [
                 SystemMessage(content=CERTIFICATE_SEGMENTATION_SYSTEM_PROMPT),
                 HumanMessage(
@@ -156,10 +159,13 @@ class LangChainStructuredCertificateSegmenter:
                 ),
             ]
         )
-        segmentation = CertificatePacketSegmentation.model_validate(raw)
-        if len(segmentation.segments) != page_count:
-            raise ValueError("Segmentation must label every page exactly once")
-        return segmentation
+        # Validated without the length bounds so a wrong count gets a plain message.
+        labels = CertificatePageLabels.model_validate(raw)
+        if len(labels.pages) != page_count:
+            raise ValueError(
+                f"Segmentation returned {len(labels.pages)} labels for {page_count} pages"
+            )
+        return labels.segmentation()
 
 
 def _measurement(characteristic: str, value: str, unit: str, method: str) -> dict[str, object]:

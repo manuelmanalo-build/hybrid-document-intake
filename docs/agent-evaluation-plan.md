@@ -222,6 +222,27 @@ EVALUATION_LIVE_ENABLED=true uv run python -m evaluation.live_certificates_extra
 Two model calls per packet (40 total); the report is written to
 `evaluation-live-certificates-report.json`.
 
+The report explains itself, so a poor run can be diagnosed without rerunning it. Each certificate
+records:
+
+- `error_message`: the first line of any error (up to 300 characters), not only its type;
+- `failing_rules`: the SC rule IDs that failed or asked for review;
+- `signed`: whether the model found a signatory;
+- `readings`: every reading the model returned, with its value, comparator, unit and stated result,
+  beside the specification it matched, that specification's limits, and whether the unit matched
+  and the value was within the limits.
+
+To see why certificates went to quality review, for example:
+
+```bash
+jq '.certificates[] | {id: .certificate_id, rules: .failing_rules,
+    out: [.readings[] | select(.within_spec == false)]}' evaluation-live-certificates-report.json
+```
+
+The segmenter asks for exactly one label per page, in page order, and the platform numbers the
+pages. The schema it sends sets the list length to the packet's page count, so a provider that
+enforces structured output (Ollama does) cannot return too few or too many labels.
+
 ### Local, open-weight models
 
 Every live diagnostic also runs against a local model with `AGENT_PROVIDER=local`,
