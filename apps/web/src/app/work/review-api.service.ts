@@ -2,7 +2,8 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type PackType = 'CLAIM_PACKET' | 'CAMPAIGN_BRIEF' | 'CDP_ONBOARDING';
+export type PackType =
+  'CLAIM_PACKET' | 'CAMPAIGN_BRIEF' | 'CDP_ONBOARDING' | 'SUPPLIER_CERTIFICATE';
 
 export type ReviewQueue =
   | 'FAST_TRACK'
@@ -23,7 +24,13 @@ export type ReviewQueue =
   | 'AGREEMENT_REVIEW'
   | 'PRIVACY_REVIEW'
   | 'MAPPING_REVIEW'
-  | 'ONBOARDING_REVIEW';
+  | 'ONBOARDING_REVIEW'
+  | 'READY_TO_RELEASE'
+  | 'QUALITY_REVIEW'
+  | 'ENGINEERING_REVIEW'
+  | 'PURCHASING_REVIEW'
+  | 'NEEDS_SUPPLIER_INFO'
+  | 'RECEIVING_REVIEW';
 
 export type ServiceLevelStatus = 'ON_TRACK' | 'DUE_SOON' | 'OVERDUE' | 'MET' | 'MISSED';
 
@@ -126,10 +133,26 @@ export interface ScanFinding {
   readonly scanner_version: string;
 }
 
+export interface SpecCharacteristic {
+  readonly characteristic: string;
+  readonly aliases: readonly string[];
+  readonly unit: string;
+  readonly lower_limit: string | null;
+  readonly upper_limit: string | null;
+}
+
+export interface Specification {
+  readonly part_number: string;
+  readonly revision: string;
+  readonly source: 'PO_LINE' | 'LATEST_RELEASED';
+  readonly characteristics: readonly SpecCharacteristic[];
+}
+
 export interface WorkbenchContext {
   readonly attributes?: Readonly<Record<string, CanonicalAttributeInfo>>;
   readonly compatible_types?: Readonly<Record<string, readonly string[]>>;
   readonly scan_findings?: readonly ScanFinding[];
+  readonly specification?: Specification | null;
 }
 
 export interface Workbench {

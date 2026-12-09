@@ -260,6 +260,22 @@ summary {
   font: inherit;
   font-size: 0.8rem;
 }
+.measurements tr.out {
+  background: #fdf3e8;
+}
+.reading-input {
+  width: 5.5rem;
+  min-height: 32px;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid #c7ced8;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.missing {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
 .scan {
   padding: 0.85rem 1.1rem;
   border: 1px solid var(--claims-line);

@@ -4,7 +4,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { WorkbenchComponent } from './workbench.component';
-import { briefWorkbench, cdpWorkbench, workbench } from './work-fixtures.spec-helpers';
+import {
+  briefWorkbench,
+  cdpWorkbench,
+  certificateWorkbench,
+  workbench,
+} from './work-fixtures.spec-helpers';
 
 describe('WorkbenchComponent', () => {
   let http: HttpTestingController;
@@ -230,6 +235,59 @@ describe('WorkbenchComponent', () => {
           field: 'mappings[2].excluded',
           new_value: 'true',
           reason: 'Client will send signup dates separately.',
+        },
+      ],
+    });
+  });
+
+  it('shows each reading beside its limits and corrects a misread value', () => {
+    const fixture = TestBed.createComponent(WorkbenchComponent);
+    fixture.componentRef.setInput('taskId', 'task-c04');
+    fixture.componentRef.setInput('role', 'APPROVER');
+    fixture.componentRef.setInput('userId', 'approver-1');
+    fixture.detectChanges();
+    http
+      .expectOne('/api/v1/review-queues/tasks/task-c04')
+      .flush(certificateWorkbench('approver-1'));
+    http.expectOne('/api/v1/documents/doc-c04/content').flush(new Blob(['%PDF-1.7']));
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('#route-title')?.textContent).toContain('Quality review');
+    const rows = Array.from(element.querySelectorAll('.measurements tbody tr'));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain('30–40 g/10min');
+    expect(rows[0]?.textContent).toContain('In spec');
+    expect(rows[1]?.classList).toContain('out');
+    expect(rows[1]?.textContent).toContain('≤ 0.2 %');
+    expect(rows[1]?.textContent).toContain('Out of spec');
+    expect(rows[1]?.textContent).toContain('Disagrees');
+    expect(element.querySelector('.missing')?.textContent).toContain('Tensile strength');
+
+    const input = element.querySelector<HTMLInputElement>(
+      'input[aria-label="Correct the reading for Moisture"]',
+    );
+    if (!input) throw new Error('reading input missing');
+    input.value = '0.17';
+    input.dispatchEvent(new Event('change'));
+    const reason = element.querySelector<HTMLTextAreaElement>('#decision-reason');
+    if (!reason) throw new Error('reason missing');
+    reason.value = 'The certificate prints 0.17.';
+    reason.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    Array.from(element.querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent.includes('Submit corrections (1)'))
+      ?.click();
+
+    const request = http.expectOne('/api/v1/review-tasks/task-c04/complete');
+    expect(request.request.body).toEqual({
+      decision: 'REQUEST_CORRECTION',
+      reason: 'The certificate prints 0.17.',
+      field_corrections: [
+        {
+          field: 'measurements[1].value',
+          new_value: '0.17',
+          reason: 'The certificate prints 0.17.',
         },
       ],
     });
