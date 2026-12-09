@@ -10,10 +10,21 @@ from sqlalchemy.orm import Session
 
 from intake_api.application.brief_corrections import normalize_brief_correction
 from intake_api.application.cdp_corrections import normalize_cdp_correction
+from intake_api.application.certificate_corrections import normalize_certificate_correction
 from intake_api.application.claim_corrections import normalize_claim_correction
 from intake_api.application.problems import ResourceNotFound
+from intake_api.domain.certificate_keys import compact_key, po_key, revision_key
 from intake_api.domain.enums import ReviewQueue
-from intake_api.domain.models import CanonicalAttribute, PiiScanFinding, ReviewTask
+from intake_api.domain.models import (
+    CanonicalAttribute,
+    ExtractionCandidate,
+    PartRevision,
+    PiiScanFinding,
+    PoLine,
+    ReviewedDocumentVersion,
+    ReviewTask,
+    SpecCharacteristic,
+)
 from intake_api.infrastructure.config import Settings
 
 CorrectionNormalizer = Callable[[str, str | None], object]
@@ -22,6 +33,7 @@ CORRECTION_NORMALIZERS: Mapping[str, CorrectionNormalizer] = {
     "CLAIM_PACKET": normalize_claim_correction,
     "CAMPAIGN_BRIEF": normalize_brief_correction,
     "CDP_ONBOARDING": normalize_cdp_correction,
+    "SUPPLIER_CERTIFICATE": normalize_certificate_correction,
 }
 
 
@@ -100,6 +112,110 @@ def _cdp_summary(data: Mapping[str, object]) -> ItemSummary:
         amount=None,
         item_count=len(cast(list[object], mappings)) if isinstance(mappings, list) else None,
     )
+
+
+def _certificate_summary(data: Mapping[str, object]) -> ItemSummary:
+    measurements = data.get("measurements")
+    part, lot = _text(data.get("part_number")), _text(data.get("lot_number"))
+    revision = _text(data.get("part_revision"))
+    subject = " · ".join(
+        part_text
+        for part_text in (
+            f"{part} rev. {revision}" if part and revision else part,
+            lot and f"lot {lot}",
+        )
+        if part_text
+    )
+    return ItemSummary(
+        reference=_text(data.get("po_number")),
+        party=_text(data.get("supplier_name")),
+        subject=subject or None,
+        event_label="Issued",
+        event_date=_text(data.get("issue_date")),
+        context=_text(data.get("certificate_number")),
+        amount=None,
+        item_count=len(cast(list[object], measurements))
+        if isinstance(measurements, list)
+        else None,
+    )
+
+
+def _certificate_context(session: Session, task: ReviewTask) -> dict[str, object]:
+    """The specification the readings are compared with: the ordered revision's limits."""
+    reviewed = session.scalar(
+        select(ReviewedDocumentVersion.business_data)
+        .where(
+            ReviewedDocumentVersion.tenant_id == task.tenant_id,
+            ReviewedDocumentVersion.review_task_id == task.id,
+        )
+        .order_by(ReviewedDocumentVersion.review_cycle.desc())
+        .limit(1)
+    )
+    data: Mapping[str, object] = reviewed or (
+        session.scalar(
+            select(ExtractionCandidate.candidate_data).where(
+                ExtractionCandidate.tenant_id == task.tenant_id,
+                ExtractionCandidate.id == task.extraction_candidate_id,
+            )
+        )
+        or {}
+    )
+    part_text, po_text = _text(data.get("part_number")), _text(data.get("po_number"))
+    if part_text is None:
+        return {"specification": None}
+    part = compact_key(part_text)
+    ordered = (
+        session.scalar(
+            select(PoLine.revision)
+            .where(
+                PoLine.tenant_id == task.tenant_id,
+                PoLine.po_key == po_key(po_text),
+                PoLine.part_key == part,
+            )
+            .order_by(PoLine.line_number)
+            .limit(1)
+        )
+        if po_text
+        else None
+    )
+    released = sorted(
+        session.scalars(
+            select(PartRevision.revision).where(
+                PartRevision.tenant_id == task.tenant_id,
+                PartRevision.part_key == part,
+                PartRevision.status == "RELEASED",
+            )
+        )
+    )
+    revision = ordered or (released[-1] if released else None)
+    if revision is None:
+        return {"specification": None}
+    characteristics = [
+        {
+            "characteristic": row.characteristic,
+            "aliases": list(row.aliases),
+            "unit": row.unit,
+            "lower_limit": None if row.lower_limit is None else str(row.lower_limit.normalize()),
+            "upper_limit": None if row.upper_limit is None else str(row.upper_limit.normalize()),
+        }
+        for row in session.scalars(
+            select(SpecCharacteristic)
+            .where(
+                SpecCharacteristic.tenant_id == task.tenant_id,
+                SpecCharacteristic.part_key == part,
+                SpecCharacteristic.revision == revision_key(revision),
+            )
+            .order_by(SpecCharacteristic.characteristic)
+        )
+    ]
+    return {
+        "specification": {
+            "part_number": part_text,
+            "revision": revision,
+            "source": "PO_LINE" if ordered else "LATEST_RELEASED",
+            "characteristics": characteristics,
+        }
+    }
 
 
 COMPATIBLE_TYPES: Mapping[str, tuple[str, ...]] = {
@@ -225,11 +341,38 @@ CDP_QUEUES = frozenset(
     }
 )
 
+
+def _certificate_hours(settings: Settings, queue: ReviewQueue) -> int:
+    return {
+        ReviewQueue.QUALITY_REVIEW: settings.certificates_sla_quality_hours,
+        ReviewQueue.READY_TO_RELEASE: settings.certificates_sla_ready_hours,
+    }.get(queue, settings.certificates_sla_standard_hours)
+
+
+CERTIFICATE_QUEUES = frozenset(
+    {
+        ReviewQueue.READY_TO_RELEASE,
+        ReviewQueue.QUALITY_REVIEW,
+        ReviewQueue.ENGINEERING_REVIEW,
+        ReviewQueue.PURCHASING_REVIEW,
+        ReviewQueue.NEEDS_SUPPLIER_INFO,
+        ReviewQueue.RECEIVING_REVIEW,
+        ReviewQueue.DUPLICATE_REVIEW,
+    }
+)
+
 REVIEW_DISPLAYS: Mapping[str, ReviewDisplay] = {
     "CLAIM_PACKET": ReviewDisplay("claim-rules-v1", CLAIM_QUEUES, _claim_summary, _claim_hours),
     "CAMPAIGN_BRIEF": ReviewDisplay("brief-rules-v1", BRIEF_QUEUES, _brief_summary, _brief_hours),
     "CDP_ONBOARDING": ReviewDisplay(
         "cdp-rules-v1", CDP_QUEUES, _cdp_summary, _cdp_hours, _cdp_context
+    ),
+    "SUPPLIER_CERTIFICATE": ReviewDisplay(
+        "certificate-rules-v1",
+        CERTIFICATE_QUEUES,
+        _certificate_summary,
+        _certificate_hours,
+        _certificate_context,
     ),
 }
 

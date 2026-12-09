@@ -323,6 +323,7 @@ def resolve_hook_url(settings: Settings, payload: dict[str, object]) -> SecretSt
         "CLAIM_PACKET": settings.zapier_hook_url_claim_packet,
         "CAMPAIGN_BRIEF": settings.zapier_hook_url_campaign_brief,
         "CDP_ONBOARDING": settings.zapier_hook_url_cdp_onboarding,
+        "SUPPLIER_CERTIFICATE": settings.zapier_hook_url_supplier_certificate,
     }
     routed = configured(settings.zapier_hook_url_routed)
     if payload.get("event_type") == "DOCUMENT_ROUTED" and routed is not None:

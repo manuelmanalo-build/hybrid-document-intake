@@ -1,0 +1,20 @@
+po_number,line_number,supplier,part_number,revision,quantity,unit,status
+PO-48001,1,Calder Polymers Inc.,RC-1042,C,5000,KG,OPEN
+PO-48002,1,Northgate Fasteners,RC-2210,B,20000,EA,OPEN
+PO-48003,1,Bexley Alloys Ltd.,RC-3307,A,400,EA,OPEN
+PO-48004,1,Tamsin Coatings,RC-4415,D,300,L,OPEN
+PO-48005,1,Orrin Electronics,RC-5120,B,50000,EA,OPEN
+PO-48006,1,Calder Polymers Inc.,RC-1042,C,5000,KG,OPEN
+PO-48007,1,Bexley Alloys Ltd.,RC-3307,A,400,EA,OPEN
+PO-48008,1,Tamsin Coatings,RC-4415,D,200,L,OPEN
+PO-48009,1,Northgate Fasteners,RC-2210,B,20000,EA,OPEN
+PO-48010,1,Calder Polymers Inc.,RC-1042,C,5000,KG,OPEN
+PO-48011,1,Northgate Fasteners,RC-2210,B,20000,EA,OPEN
+PO-48012,1,Bexley Alloys Ltd.,RC-3307,A,400,EA,OPEN
+PO-48013,1,Orrin Electronics,RC-5120,B,50000,EA,OPEN
+PO-48014,1,Tamsin Coatings,RC-4415,D,300,L,OPEN
+PO-48015,1,Orrin Electronics,RC-5120,B,50000,EA,OPEN
+PO-48016,1,Northgate Fasteners,RC-2210,B,20000,EA,OPEN
+PO-48017,1,Calder Polymers Inc.,RC-1042,C,5000,KG,OPEN
+PO-48020,1,Halvard Plastics,RC-1042,C,2500,KG,OPEN
+PO-48021,1,Calder Polymers Inc.,RC-1042,C,5000,KG,CLOSED

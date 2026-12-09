@@ -179,4 +179,8 @@ def test_claim_tools_extend_the_registry_without_changing_the_invoice_prompt() -
         "extract_onboarding_from_text",
         "extract_onboarding_from_visual_content",
         "lookup_data_agreement",
+        "segment_certificate_packet",
+        "extract_certificate_from_text",
+        "extract_certificate_from_visual_content",
+        "lookup_po_line",
     }

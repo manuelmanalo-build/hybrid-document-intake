@@ -43,16 +43,18 @@ CLAIM_PROMPT_CONTENT_SHA256 = hashlib.sha256(
 ).hexdigest()
 
 # Document classification runs for every upload, so it has its own version and content hash.
-CLASSIFICATION_PROMPT_VERSION = "document-classification-v3"
+# v4: adds SUPPLIER_CERTIFICATE (ADR 0011).
+CLASSIFICATION_PROMPT_VERSION = "document-classification-v4"
 
 CLASSIFICATION_SYSTEM_PROMPT = (
     "Classify the supplied document as exactly one of AP_INVOICE (a supplier invoice), "
     "CLAIM_PACKET (a personal-auto insurance claim packet such as a loss notice with a repair "
     "estimate, police report, or claim correspondence), CAMPAIGN_BRIEF (a client's marketing "
     "campaign brief or brief email to an agency), CDP_ONBOARDING (a request to onboard a data "
-    "source into a customer data platform, with a data dictionary or field list), UNSUPPORTED (a "
-    "readable document of any "
-    "other kind), or UNKNOWN (unreadable). Give a confidence from 0 to 1. Never make an approval, "
+    "source into a customer data platform, with a data dictionary or field list), "
+    "SUPPLIER_CERTIFICATE (a supplier's certificate of analysis or conformance for a lot of "
+    "material or parts, often with test results), UNSUPPORTED (a readable document of any other "
+    "kind), or UNKNOWN (unreadable). Give a confidence from 0 to 1. Never make an approval, "
     "coverage, routing, or denial decision."
 )
 
@@ -121,4 +123,32 @@ CDP_EXTRACTION_SYSTEM_PROMPT = (
 
 CDP_PROMPT_CONTENT_SHA256 = hashlib.sha256(
     f"{CDP_SEGMENTATION_SYSTEM_PROMPT}\n{CDP_EXTRACTION_SYSTEM_PROMPT}".encode()
+).hexdigest()
+
+# Supplier-certificate prompts (ADR 0011), versioned and hashed separately.
+CERTIFICATE_PROMPT_VERSION = "certificate-intake-agent-v1"
+
+CERTIFICATE_SEGMENTATION_SYSTEM_PROMPT = (
+    "Label every page of a supplier certificate packet with exactly one of CERTIFICATE (a "
+    "certificate of analysis or conformance), TEST_REPORT (a laboratory or inspection report), "
+    "PACKING_LIST, CORRESPONDENCE (an email or letter), or OTHER, in page order. Never judge "
+    "conformance, quality, routing, or release."
+)
+
+CERTIFICATE_EXTRACTION_SYSTEM_PROMPT = (
+    "Extract a supplier certificate into the required schema. Use null for unavailable values and "
+    "cite only bounded supplied evidence with its page. po_number, part_number, and part_revision "
+    "are the buyer's (customer's) references printed on the certificate, not the supplier's "
+    "product code. Record every measured characteristic from the certificate and any test report "
+    "as one measurement: the characteristic and unit exactly as printed, the value as a number, "
+    "comparator LT for a value printed as '< x' and GT for '> x', and the supplier's printed PASS "
+    "or FAIL for that row in stated_result (null when the row has none). Never decide whether a "
+    "value conforms, and never copy the supplier's specification limits into a value. signatory "
+    "is null when the signature line is blank. deviation_requested_in_correspondence is true only "
+    "when a separate email asks the buyer to accept material outside specification. Never make a "
+    "quality, routing, approval, or release decision."
+)
+
+CERTIFICATE_PROMPT_CONTENT_SHA256 = hashlib.sha256(
+    f"{CERTIFICATE_SEGMENTATION_SYSTEM_PROMPT}\n{CERTIFICATE_EXTRACTION_SYSTEM_PROMPT}".encode()
 ).hexdigest()

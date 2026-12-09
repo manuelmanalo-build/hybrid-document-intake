@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AliasChoices, Field, PositiveInt, SecretStr, model_validator
+from pydantic import AliasChoices, Field, PositiveInt, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     cdp_sla_rush_hours: PositiveInt = Field(default=4, le=720)
     cdp_sla_standard_hours: PositiveInt = Field(default=8, le=720)
     cdp_sla_ready_hours: PositiveInt = Field(default=24, le=720)
+    # Supplier-certificate service-level targets (ADR 0011); quality holds get the fastest look.
+    certificates_sla_quality_hours: PositiveInt = Field(default=4, le=720)
+    certificates_sla_ready_hours: PositiveInt = Field(default=8, le=720)
+    certificates_sla_standard_hours: PositiveInt = Field(default=24, le=720)
     graph_request_lease_seconds: PositiveInt = 30
     graph_request_poll_seconds: float = Field(default=2.0, gt=0, le=60)
     graph_request_backoff_base_seconds: PositiveInt = 2
@@ -132,6 +136,7 @@ class Settings(BaseSettings):
     zapier_hook_url_claim_packet: SecretStr | None = None
     zapier_hook_url_campaign_brief: SecretStr | None = None
     zapier_hook_url_cdp_onboarding: SecretStr | None = None
+    zapier_hook_url_supplier_certificate: SecretStr | None = None
     zapier_auth_token: SecretStr | None = None
     zapier_signing_secret: SecretStr | None = None
     zapier_callback_token: SecretStr | None = None
@@ -141,6 +146,52 @@ class Settings(BaseSettings):
     webhook_poll_seconds: float = Field(default=2.0, gt=0, le=60)
     webhook_backoff_base_seconds: PositiveInt = 2
     webhook_backoff_max_seconds: PositiveInt = 300
+    # Optional Microsoft adapters for the certificate pack (ADR 0011). One Entra app registration
+    # (client credentials) serves Graph, the Fabric SQL endpoint, and Dynamics 365.
+    microsoft_tenant_id: str | None = None
+    microsoft_client_id: str | None = None
+    microsoft_client_secret: SecretStr | None = None
+    microsoft_login_base_url: str = "https://login.microsoftonline.com"
+    microsoft_graph_base_url: str = "https://graph.microsoft.com/v1.0"
+    sharepoint_drive_id: str | None = None
+    sharepoint_intake_folder: str = "Incoming"
+    sharepoint_released_folder: str = "Released"
+    sharepoint_hold_folder: str = "On hold"
+    sharepoint_poll_seconds: float = Field(default=60.0, ge=5, le=3600)
+    fabric_sql_connection_string: SecretStr | None = None
+    fabric_reference_schema: str = Field(default="intake", pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+    dynamics_base_url: str | None = None
+    dynamics_lot_decision_entity: str | None = Field(
+        default=None, pattern=r"^[A-Za-z][A-Za-z0-9_]{0,99}$"
+    )
+    dynamics_company: str | None = None
+    # Lot-decision field to entity field names, for example {"lot_number": "BatchNumber"}.
+    dynamics_field_map: dict[str, str] = Field(default_factory=lambda: dict[str, str]())
+
+    @field_validator(
+        "microsoft_tenant_id",
+        "microsoft_client_id",
+        "microsoft_client_secret",
+        "sharepoint_drive_id",
+        "fabric_sql_connection_string",
+        "dynamics_base_url",
+        "dynamics_lot_decision_entity",
+        "dynamics_company",
+        mode="before",
+    )
+    @classmethod
+    def blank_is_unset(cls, value: object) -> object:
+        """Blank values, as left in a copied `.env.example`, mean the adapter is off."""
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @property
+    def microsoft_configured(self) -> bool:
+        return bool(
+            self.microsoft_tenant_id
+            and self.microsoft_client_id
+            and self.microsoft_client_secret is not None
+            and self.microsoft_client_secret.get_secret_value().strip()
+        )
 
     @model_validator(mode="after")
     def validate_agent_provider_credentials(self) -> "Settings":

@@ -48,7 +48,7 @@ def downgrade() -> None:
             [
                 e.value
                 for e in AuditEventType
-                if e not in (ADDED, AuditEventType.CDP_REFERENCE_DATA_LOADED)
+                if e not in (ADDED, AuditEventType.CDP_REFERENCE_DATA_LOADED, AuditEventType.CERTIFICATE_REFERENCE_DATA_LOADED)
             ]
         ),
     )

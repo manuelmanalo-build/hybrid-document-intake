@@ -1,0 +1,23 @@
+part_number,revision,characteristic,aliases,unit,lower_limit,upper_limit
+RC-1042,C,Melt flow index,MFI;MFR;Melt flow rate,g/10min,30,40
+RC-1042,C,Moisture content,Moisture,%,,0.20
+RC-1042,C,Tensile strength,,MPa,75,
+RC-1042,B,Melt flow index,MFI;MFR;Melt flow rate,g/10min,28,40
+RC-1042,B,Moisture content,Moisture,%,,0.25
+RC-2210,B,Length,Overall length,mm,19.6,20.4
+RC-2210,B,Hardness,Rockwell hardness,HRC,22,32
+RC-2210,B,Coating thickness,Zinc thickness;Plating thickness,um,8,
+RC-2210,A,Length,Overall length,mm,19.5,20.5
+RC-2210,A,Hardness,Rockwell hardness,HRC,22,32
+RC-3307,A,Tensile strength,UTS;Ultimate tensile strength,MPa,290,
+RC-3307,A,Yield strength,Proof stress,MPa,240,
+RC-3307,A,Elongation,,%,8,
+RC-3307,A,Diameter,Outside diameter,mm,24.9,25.1
+RC-4415,D,Viscosity,,cP,900,1400
+RC-4415,D,Solids content,Solids;Solids by weight,%,58,64
+RC-4415,D,Density,,g/cm3,1.30,1.45
+RC-4415,C,Viscosity,,cP,850,1400
+RC-4415,C,Solids content,Solids;Solids by weight,%,56,64
+RC-5120,B,Capacitance,,uF,9.0,11.0
+RC-5120,B,ESR,Equivalent series resistance,mohm,,120
+RC-5120,B,Leakage current,DC leakage,uA,,5

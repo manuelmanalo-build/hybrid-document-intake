@@ -1,0 +1,9 @@
+part_number,revision,status,description,min_shelf_life_days
+RC-1042,C,RELEASED,"PA66 resin pellets, black",180
+RC-1042,B,SUPERSEDED,"PA66 resin pellets, black",180
+RC-2210,B,RELEASED,"M6 x 20 hex bolt, zinc plated",
+RC-2210,A,SUPERSEDED,"M6 x 20 hex bolt, zinc plated",
+RC-3307,A,RELEASED,"6061-T6 aluminum round bar, 25 mm",
+RC-4415,D,RELEASED,"Epoxy primer, gray",120
+RC-4415,C,SUPERSEDED,"Epoxy primer, gray",120
+RC-5120,B,RELEASED,"Capacitor, 10 uF 50 V",

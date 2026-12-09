@@ -83,6 +83,17 @@ services:
         condition: service_completed_successfully
     restart: "no"
 
+  certificate-reference-data:
+    <<: *python-service
+    command: ["python", "-m", "intake_api.load_certificate_reference", "/workspace/test-data/certificates"]
+    profiles: ["local"]
+    volumes:
+      - ./test-data/certificates:/workspace/test-data/certificates:ro
+    depends_on:
+      bootstrap-data:
+        condition: service_completed_successfully
+    restart: "no"
+
   checkpoint-migrate:
     <<: *python-service
     command: ["python", "-m", "intake_orchestrator.checkpoint_setup"]
