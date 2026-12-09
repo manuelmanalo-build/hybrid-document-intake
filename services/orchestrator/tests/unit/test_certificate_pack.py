@@ -186,7 +186,7 @@ def test_a_conforming_lot_is_released_with_every_reading_beside_its_limits() -> 
         "unit": "%",
         "specification": "Moisture content",
         "lower_limit": None,
-        "upper_limit": "0.20",
+        "upper_limit": "0.2",
         "specification_unit": "%",
         "within_spec": True,
         "stated_result": "PASS",

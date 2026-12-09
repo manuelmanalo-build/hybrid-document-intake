@@ -1,0 +1,100 @@
+{
+  "event_version": "1.0",
+  "event_type": "DOCUMENT_APPROVED",
+  "approved_business_record_id": "00000000-0000-4000-8000-000000000005",
+  "document_id": "00000000-0000-4000-9000-000000000005",
+  "graph_run_id": "00000000-0000-4000-a000-000000000005",
+  "business_data": {},
+  "event_key": "approved-record:00000000-0000-4000-8000-000000000101:DOCUMENT_APPROVED",
+  "document_type": "SUPPLIER_CERTIFICATE",
+  "lot_decision": {
+    "schema_version": "lot-decision-v1",
+    "event_key": "approved-record:00000000-0000-4000-8000-000000000101:DOCUMENT_APPROVED",
+    "decision": "HOLD",
+    "reason_codes": [
+      "OUT_OF_SPEC",
+      "STATED_RESULT_CONFLICT"
+    ],
+    "supplier_name": "Calder Polymers Inc.",
+    "certificate_number": "CP-C-26-1203",
+    "certificate_type": "COA",
+    "issue_date": "2026-11-09",
+    "po_number": "PO-48006",
+    "part_number": "RC-1042",
+    "part_revision": "C",
+    "specification_revision": "C",
+    "lot_number": "CP-2611-12",
+    "quantity": "5000",
+    "quantity_unit": "KG",
+    "receipt_number": "GR-77004",
+    "received_date": "2026-11-13",
+    "expiry_date": "2027-11-06",
+    "measurements": [
+      {
+        "characteristic": "Melt Flow Index (275 °C/5 kg)",
+        "value": "33.8",
+        "comparator": "EQ",
+        "unit": "g/10 min",
+        "specification": "Melt flow index",
+        "lower_limit": "30",
+        "upper_limit": "40",
+        "specification_unit": "g/10min",
+        "within_spec": true,
+        "stated_result": "PASS"
+      },
+      {
+        "characteristic": "Moisture",
+        "value": "0.27",
+        "comparator": "EQ",
+        "unit": "%",
+        "specification": "Moisture content",
+        "lower_limit": null,
+        "upper_limit": "0.2",
+        "specification_unit": "%",
+        "within_spec": false,
+        "stated_result": "PASS"
+      },
+      {
+        "characteristic": "Tensile Strength",
+        "value": "79",
+        "comparator": "EQ",
+        "unit": "MPa",
+        "specification": "Tensile strength",
+        "lower_limit": "75",
+        "upper_limit": null,
+        "specification_unit": "MPa",
+        "within_spec": true,
+        "stated_result": "PASS"
+      }
+    ],
+    "nonconformance": {
+      "required": true,
+      "reason_codes": [
+        "OUT_OF_SPEC",
+        "STATED_RESULT_CONFLICT"
+      ],
+      "characteristics": [
+        {
+          "characteristic": "Moisture",
+          "value": "0.27",
+          "comparator": "EQ",
+          "unit": "%",
+          "specification": "Moisture content",
+          "lower_limit": null,
+          "upper_limit": "0.2",
+          "specification_unit": "%",
+          "within_spec": false,
+          "stated_result": "PASS"
+        }
+      ],
+      "summary": "Lot CP-2611-12 of RC-1042: Moisture 0.27 % (limits - to 0.2 %)"
+    }
+  },
+  "source_file": {
+    "system": "SHAREPOINT",
+    "drive_id": "b!example-drive-id",
+    "item_id": "01EXAMPLEITEMID",
+    "name": "C04_certificate.pdf",
+    "web_url": "https://contoso.sharepoint.com/sites/receiving/Incoming/C04_certificate.pdf"
+  }
+}

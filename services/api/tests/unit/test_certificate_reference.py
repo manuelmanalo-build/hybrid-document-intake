@@ -85,7 +85,7 @@ def test_the_fabric_reader_returns_rows_the_csv_loader_accepts() -> None:
     connection = _fabric_like(simple)
     reader = FabricReferenceReader(lambda: _Unclosable(connection), schema="intake")
 
-    rows = reader.read()
+    rows = reader.read_views()
     reference = parse_reference_csv(rows_as_csv(rows))
 
     assert rows["po_lines"][0]["supplier"] == "Calder Polymers Inc."

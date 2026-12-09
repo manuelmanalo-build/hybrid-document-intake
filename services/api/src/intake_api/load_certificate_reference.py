@@ -57,7 +57,7 @@ def read_fabric(settings: Settings) -> dict[str, str]:
         mssql_connection_factory(secret.get_secret_value()),
         schema=settings.fabric_reference_schema,
     )
-    return rows_as_csv(reader.read())
+    return rows_as_csv(reader.read_views())
 
 
 def _digest(texts: dict[str, str]) -> str:

@@ -43,6 +43,10 @@ operation key and the persisted agent start time enforces the total deadline acr
 | `extract_onboarding_from_text` | identity; attempt 1–3 | extraction-run/candidate IDs, `TEXT`, completeness, reasons | Requires segmentation; shares the three-attempt counter | Redacted input; values and evidence redacted again before persistence, schema `cdp-onboarding-v1` |
 | `extract_onboarding_from_visual_content` | identity; attempt 1–3 | as above, `VISUAL` | Same; for scanned packets | Same protections |
 | `lookup_data_agreement` | identity; bounded client name; optional agreement number | match flag, agreement number, status, reference | `CDP_ONBOARDING` only; maximum two calls | Read-only lookup |
+| `segment_certificate_packet` | identity; `inspection_completed=true` | one label per page (certificate, test report, packing list, correspondence, other) | `SUPPLIER_CERTIFICATE` only; once per run | Labels only |
+| `extract_certificate_from_text` | identity; attempt 1–3 | extraction-run/candidate IDs, `TEXT`, completeness, reasons | Requires segmentation; shares the three-attempt counter | Readings as printed, schema `supplier-certificate-v1`; conformance is never extracted |
+| `extract_certificate_from_visual_content` | identity; attempt 1–3 | as above, `VISUAL` | Same; for scanned certificates | Same protections |
+| `lookup_po_line` | identity; bounded PO number; optional part number | match flag, PO-line reference, supplier, revision, status | `SUPPLIER_CERTIFICATE` only; maximum two calls | Read-only lookup |
 
 ## Output restrictions
 

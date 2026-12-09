@@ -6,7 +6,7 @@ An overview of the business case. Engineers: start with the [README](../README.m
 
 This demo is a document-intake platform: it turns the documents a business receives into checked, approved work in the tools its teams already use. An AI model reads each document, fixed business rules check it and send it to the right team, and a person approves before anything is created.
 
-It handles four document types today, each with its own fields, rules, and queues on a shared core:
+It handles five document types today, each with its own fields, rules, and queues on a shared core:
 
 | Document | What the platform produces | Where it goes |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ It handles four document types today, each with its own fields, rules, and queue
 | Supplier invoices | A checked bill | QuickBooks (bill prepared) |
 | Insurance claim packets | A claim file routed to the right adjuster queue | Jira issue (prepared) |
 | Customer-data onboarding requests | A field-mapping plan, with personal data screened out before the AI sees it | Jira (plan prepared) |
+| Supplier certificates of analysis and conformance | A lot release or hold, with every reading checked against the ordered specification | Dynamics 365 and SharePoint (adapters ready) |
 
 The rest of this overview follows one of them, campaign briefs, through the full loop.
 
@@ -67,7 +68,7 @@ Every step is recorded, so anyone can see later why a brief went to a queue and 
 - **Clear ownership.** Each brief lands in the queue of the team that should look at it, with a service-level target for the first review.
 - **Teams stay in their tools.** Planners work in Jira as they do today; the demo feeds it rather than replacing it.
 
-The other three document types run through the same steps on the same core. Adding another one means adding its fields, rules, and queues, not rebuilding the system.
+The other four document types run through the same steps on the same core. Adding another one means adding its fields, rules, and queues, not rebuilding the system.
 
 ## Runs on a laptop, with a free model
 

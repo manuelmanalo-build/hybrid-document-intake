@@ -619,7 +619,8 @@ def lot_decision(
 
 
 def _limit(value: Decimal | None) -> str | None:
-    return None if value is None else str(value)
+    """Limits print the same whether they came from a CSV file or a NUMERIC column."""
+    return None if value is None else format(value.normalize(), "f")
 
 
 def _nonconformance_summary(

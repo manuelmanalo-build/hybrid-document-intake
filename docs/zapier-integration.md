@@ -16,7 +16,8 @@ Zap's test step. They are produced by the same builders the platform uses
 | `DOCUMENT_APPROVED` (claim) | An approver approves a claim intake | `claim` summary and `jira` (one issue) |
 | `DOCUMENT_APPROVED` (brief) | An approver approves a work request | `work_request` and `jira` (epic plus one issue per deliverable) |
 | `DOCUMENT_APPROVED` (CDP) | An approver approves an onboarding plan | `onboarding_plan` and `jira` (epic, one story per workstream, `mapping_rows`) |
-| `DOCUMENT_ROUTED` | A claim, brief, or onboarding request enters a queue (rules or a reviewer re-route) | `alert` (title and text ready to post), `service_level`, `summary` |
+| `DOCUMENT_APPROVED` (certificate) | An approver approves a supplier certificate | `lot_decision` (`lot-decision-v1`: release or hold, readings with limits, any nonconformance) and `source_file` for SharePoint items |
+| `DOCUMENT_ROUTED` | A claim, brief, onboarding request, or certificate enters a queue (rules or a reviewer re-route) | `alert` (title and text ready to post), `service_level`, `summary` |
 
 Every approval payload also carries `document_type` and `event_key`. Invoice payloads are otherwise
 unchanged, so existing invoice Zaps keep working.
@@ -30,6 +31,7 @@ unchanged, so existing invoice Zaps keep working.
 | `INTAKE_ZAPIER_HOOK_URL_CLAIM_PACKET` | Optional: claim approvals (Jira claims project) |
 | `INTAKE_ZAPIER_HOOK_URL_CAMPAIGN_BRIEF` | Optional: brief approvals (Jira campaign project) |
 | `INTAKE_ZAPIER_HOOK_URL_CDP_ONBOARDING` | Optional: onboarding approvals (Jira data project) |
+| `INTAKE_ZAPIER_HOOK_URL_SUPPLIER_CERTIFICATE` | Optional: certificate approvals (for example a Power Automate flow; see [Microsoft integration](microsoft-integration.md)) |
 | `INTAKE_ZAPIER_HOOK_URL_ROUTED` | Optional: `DOCUMENT_ROUTED` queue alerts (Slack Zap) |
 | `INTAKE_ZAPIER_AUTH_TOKEN` | Sent as `Authorization: Bearer …`; the Zap's first step stops when it does not match |
 | `INTAKE_ZAPIER_SIGNING_SECRET` | HMAC-SHA256 of the body in `X-Webhook-Signature`, for consumers that can verify it |

@@ -65,7 +65,7 @@ class FabricReferenceReader:
         self._connect = connect
         self._schema = schema
 
-    def read(self) -> dict[str, list[dict[str, str]]]:
+    def read_views(self) -> dict[str, list[dict[str, str]]]:
         connection = self._connect()
         try:
             return {

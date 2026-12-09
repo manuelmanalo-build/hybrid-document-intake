@@ -7,7 +7,9 @@ graph and a bounded LangChain agent subgraph. Supported document types are AP in
 [ADR 0008](docs/adr/0008-claim-packet-document-type.md), personal-auto claim packets; and, per
 [ADR 0009](docs/adr/0009-campaign-brief-document-type-and-domain-packs.md), agency campaign briefs; and, per
 [ADR 0010](docs/adr/0010-cdp-onboarding-document-type.md), CDP data-source onboarding requests
-(pack and mapping workbench implemented). The deterministic application boundary is always
+(pack and mapping workbench implemented); and, per
+[ADR 0011](docs/adr/0011-supplier-certificate-document-type.md), supplier certificates of analysis
+and conformance (pack, measurement workbench, and optional Microsoft adapters implemented). The deterministic application boundary is always
 authoritative. The model proposes tool calls and a recommendation; it never approves, rejects, or
 performs an external side effect.
 
@@ -69,7 +71,10 @@ ADR 0009 adds the campaign-brief tools: `segment_brief_packet`, `extract_brief_f
 `scan_onboarding_packet` (deterministic, runs first), `segment_onboarding_packet`,
 `extract_onboarding_from_text`, `extract_onboarding_from_visual_content`, and
 `lookup_data_agreement`. Packet text containing personal identifiers is redacted before any model
-call in a CDP run.
+call in a CDP run. ADR 0011 adds the supplier-certificate tools: `segment_certificate_packet`,
+`extract_certificate_from_text`, `extract_certificate_from_visual_content`, and `lookup_po_line`.
+Certificate conformance is computed by the SC rules from the readings and the ordered
+specification; the model never decides whether a value passes.
 
 Invoice-specific tools require an `AP_INVOICE` classification and claim-specific tools require a
 `CLAIM_PACKET` classification. The policy guard enforces this, not the prompt.
