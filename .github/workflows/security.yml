@@ -34,4 +34,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24.14.0, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      # Accepted-risk exceptions expire: see docs/security-exceptions.md.
+      - name: Check security exception review dates
+        run: |
+          if [ "$(date -u +%F)" \> "2027-03-15" ]; then
+            echo "::error::The tar audit exception passed its 2027-03-15 review date. Review docs/security-exceptions.md, then renew or remove it in pnpm-workspace.yaml."
+            exit 1
+          fi
       - run: pnpm audit --audit-level high
